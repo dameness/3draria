@@ -1,0 +1,24 @@
+# Caddy na VPS (M6): HTTPS automático, o jogo para o browser e o WebSocket do servidor em /ws. Instalação: docs/DEPLOY.md.
+# Troque SEU_DOMINIO, e USUARIO/HASH pelo login do site (HASH = saída de `caddy hash-password`); a cópia com eles fica só na VPS.
+SEU_DOMINIO {
+	encode zstd gzip
+
+	# O servidor do jogo (porta 8070, fechada no firewall): só por aqui, já com TLS (wss://SEU_DOMINIO/ws). Tem a senha dele.
+	handle /ws {
+		reverse_proxy localhost:8070
+	}
+
+	# O jogo: os sprites da wiki são de uso pessoal, então o site pede login. COOP/COEP: o Godot Web com threads exige.
+	handle {
+		basicauth {   # (Caddy 2.6 do apt do Ubuntu; no 2.8+ o nome novo é basic_auth, este ainda vale)
+			USUARIO HASH
+		}
+		root * /var/www/3draria
+		header {
+			Cross-Origin-Opener-Policy same-origin
+			Cross-Origin-Embedder-Policy require-corp
+			Cache-Control no-cache
+		}
+		file_server
+	}
+}

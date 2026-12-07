@@ -25,7 +25,7 @@ const SPAWN := Vector2(128.5, 128.5)   # meio da planície de nascimento (world_
 const TITLE_VIEW := {"r": 13.0, "h": 3.2, "ty": 5.6, "side": 0.0, "speed": 0.03}
 const AVATAR_VIEW := {"r": 3.7, "h": 1.45, "ty": 1.0, "side": 1.2, "speed": 0.0}
 const Net := preload("res://scripts/net.gd")
-static var last_address := "ws://localhost:8070"
+static var last_address := ""   # "" = o padrão: no browser aberto por https (o site publicado, M6) o próprio site, wss://<site>/ws; senão ws://localhost:8070
 static var last_name := ""
 const DAY_SPEED := 9.0                 # o dia passa 9x mais depressa ao fundo
 const LIST_ROW := 66                   # altura de uma linha da lista (nome + informação)
@@ -634,7 +634,7 @@ func show_join() -> void:
 	_plate("Multijogador")
 	_go(AVATAR_VIEW, 0.62)
 	var fields := []
-	for f in [["endereço do servidor", last_address, false], ["senha do servidor", "", true], ["nome do personagem", last_name if last_name != "" else chosen_player.get_file().get_basename(), false], ["senha do personagem", "", true]]:
+	for f in [["endereço do servidor", last_address if last_address != "" else _site(), false], ["senha do servidor", "", true], ["nome do personagem", last_name if last_name != "" else chosen_player.get_file().get_basename(), false], ["senha do personagem", "", true]]:
 		var e := LineEdit.new()
 		e.placeholder_text = f[0]
 		e.text = f[1]
@@ -654,6 +654,12 @@ func show_join() -> void:
 	fields[3].text_submitted.connect(go)
 	_bottom_row([["Voltar", show_worlds], ["Entrar", go]])
 	_pop_in()
+
+
+static func _site() -> String:
+	if OS.has_feature("web") and str(JavaScriptBridge.eval("location.protocol")) == "https:":
+		return "wss://%s/ws" % JavaScriptBridge.eval("location.host")   # o Caddy (deploy/Caddyfile) repassa /ws ao servidor
+	return "ws://localhost:8070"
 
 
 # Assa o mundo (Baker) com uma barra de progresso e então chama `after`; mundo que não precisa de assar segue direto.

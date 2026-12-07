@@ -90,12 +90,7 @@ Feita (ver "Estado"). Falta o playtest do dono (duas abas).
 Feita (ver "Estado"). Falta o playtest do dono (duas abas, derrubar e subir o servidor).
 
 ### M6 — Publicar
-- `scripts/deploy.sh usuario@host` (roda no PC do dono: a sessão remota não alcança a VPS): export Web, `rsync` do build e do
-  projeto, reinício do serviço. `deploy/Caddyfile`, `deploy/3draria.service` (systemd, reinício automático, usuário sem root).
-- `docs/DEPLOY.md`: criar a VPS, domínio, primeira instalação, atualizar, restaurar backup, criar mundo novo mantendo personagens.
-- Segredos (senha do servidor, `basicauth`) só na VPS, nunca no git.
-- Teste de carga: 10 clientes-robô headless andando e minerando por 5 min; medir tempo por quadro do servidor e banda.
-  Alvo: servidor a 60 Hz (cair para 30 Hz se a CPU não der) e < 50 KB/s por jogador.
+Feita a parte que não precisa da VPS (ver "Estado"). Falta o dono: VPS + domínio, seguir `docs/DEPLOY.md` e mandar as linhas `carga:` do primeiro jogo.
 
 ### M7 — Depois do primeiro jogo com os amigos
 Lista aberta: atraso/interpolação, o que dessincronizar, conforto (chat, lista de jogadores, ponto no mapa de cada um, PvP não).
@@ -146,7 +141,7 @@ Extra por etapa, colado depois do prompt:
 - **M6:** `Não tenho como te dar acesso à VPS: entregue scripts que eu rodo e um DEPLOY.md de copiar e colar.`
 
 ## Estado
-- [x] M0 (falta o FPS do dono) · [x] M1 · [x] M2 · [x] M3 (falta o playtest) · [x] M4a (falta o playtest) · [x] M4b (falta o playtest) · [x] M5 (falta o playtest) · [ ] M6
+- [x] M0 (falta o FPS do dono) · [x] M1 · [x] M2 · [x] M3 (falta o playtest) · [x] M4a (falta o playtest) · [x] M4b (falta o playtest) · [x] M5 (falta o playtest) · [x] M6 (falta a VPS do dono)
 - **M0 — decisões e armadilhas:**
   - `export_presets.cfg` agora é versionado (preset Web, threads ligadas). Export: `scripts/export-web.sh` (templates por Range
     do .tpz: ~20 MB em vez de 1,2 GB) → `build/web/` (63 MB: wasm 38 + pck 26; `build/` tem `.gdignore` e está no `.gitignore`).
@@ -188,7 +183,7 @@ Extra por etapa, colado depois do prompt:
     `entities.remotes`; `entities.players` (propriedade) = `[player] + remotes`; `entities.nearest_player(pos)` (null sem ninguém).
   - Inimigo: `enemy.chase` = jogador mais perto, revisto a cada quadro de física (sem `chase`, não pensa). Toda IA de chefe usa `chase`;
     o dano por contato e o tiro inimigo (`projectile.gd`, hostile) ferem **qualquer** jogador que encostam; a vitrine olha para o mais perto.
-  - Entities: nascimento por jogador (`try_spawn` → `_spawn_near(who)`; teto = inimigos de quem ele é o mais perto), despawn longe de
+  - Entities: nascimento por jogador (`try_spawn` → `_spawn_near(who)`; teto = inimigos a menos de 64 dele, M6), despawn longe de
     **todos**, `victim()` compara com o mais perto, explosão fere todos, estrela cadente/moradia/Velho/chegada de habitante olham todos os
     jogadores, Olho natural pede que **algum** tenha 200 de vida e 11 de defesa. `spawn_boss(n, near)` nasce em volta de quem invocou
     (`player.gd` passa `self`); verme nasce virado para o mais perto.
@@ -307,3 +302,30 @@ Extra por etapa, colado depois do prompt:
   - **Sobrou (`ponytail:`):** sha256 simples e sem limite de tentativas; mapa comprimido >1,5 MB não é enviado (buffer de 4 MB); gravar o mundo (~14 MB) trava o servidor por um instante;
     hardcore em rede: o fantasma não apaga a conta; a cama some no `home()` se o quarto deixou de valer (igual a um jogador só); sem "esqueci a senha" (o dono apaga o `.plr` no servidor);
     reconectar rápido depois de queda pode dar "já há alguém com o nome" até o servidor notar o fim da conexão.
+- **M6 (feita a parte sem VPS):**
+  - **Arquivos:** `deploy/3draria.service` (systemd, usuário `draria` sem root, `Restart=always`, `/etc/3draria.env` com `DRARIA_PASSWORD` e
+    `DRARIA_WORLD`; `ExecStop` cria o `stop` e espera o processo sair), `deploy/Caddyfile` (TLS automático, `basicauth` no site, `/ws` sem login
+    → `localhost:8070`, COOP/COEP), `scripts/deploy.sh usuario@host` (export Web, `rsync` do build para `/var/www/3draria` e do projeto para
+    `~/3draria`, Godot + import na VPS, reinício pelo arquivo `stop`: o servidor salva e sai, o systemd sobe o código novo; sem `sudo`),
+    `docs/DEPLOY.md` (copiar e colar: preparar a VPS, publicar, ligar, jogar, atualizar, logs, cópias, restaurar, mundo novo).
+  - **Menu:** no browser aberto por `https` o endereço padrão do Multijogador é o próprio site (`wss://<site>/ws`, `menu.gd: _site`).
+  - **Servidor:** linha `carga:` no log a cada minuto com alguém dentro (quadros/s, maior intervalo entre quadros, CPU do processo por
+    `/proc/self/stat`, inimigos, itens, chunks). `Performance.TIME_PROCESS` **não serve** para isso: é o pior quadro de cada segundo. Um `stop`
+    velho é apagado ao subir.
+  - **Banda:** `states` e `foe_states` vão comprimidos (`net._zip/_unzip`: `var_to_bytes` + zstd; o `decompress` precisa do modo ZSTD
+    explícito, o padrão é FastLZ). `foe_states` era 69% do tráfego; o total caiu de 71 para ~30 KB/s por jogador (e para ~19 com o teto de inimigos corrigido).
+  - **Teste de carga** (`scripts/load-test.sh [robôs] [segundos]`, robôs em `tests/load.gd`): servidor real preso a 1 núcleo (`taskset`), robôs
+    = `game.tscn` completos noutro processo, roteiro no lugar do teclado (anda, pula, cava com a picareta de verdade, volta da praia, não morre:
+    a vida volta mas o golpe chegou pela rede); mundo seed 7 assado uma vez em `user://carga/base.wld`, copiado a cada teste, começa ao anoitecer.
+    Mede CPU do servidor (`/proc/PID/stat`) e bytes no loopback (os dois sentidos, com cabeçalhos TCP). Contas `robo*` apagadas no fim.
+    **Medido aqui (10 robôs, 5 min, 1 núcleo):** 60 quadros/s o tempo todo, CPU média 17% de um núcleo (11% → 21% conforme se espalham),
+    pior quadro ~25 ms (106 ms uma vez: a gravação do mundo), 32 → 57 inimigos, ~180 MB de RAM, **19 KB/s por jogador**. Os robôs pesam
+    ~1,1 GB e 2 núcleos (cada um é um cliente completo).
+  - **Bug achado pelo teste (corrigido):** o teto de inimigos por jogador contava só "de quem ele é o mais perto" (M2). Com jogadores juntos o
+    inimigo que persegue um abre vaga no teto do outro e o total crescia sem fim (113 → 171 em 5 min, CPU 35% → 83%, quadros caindo).
+    Agora conta os inimigos a menos de `DESPAWN` (64) dele, como o Terraria: juntos dividem o teto. Um jogador só: igual a antes. Teste em `test_players`.
+  - **Não verificado:** a VPS de verdade (Caddy, systemd, DuckDNS, `wss` pelo proxy): a sessão remota não alcança a VPS e baixar o Caddy aqui foi
+    recusado; o `caddy validate` do DEPLOY.md confere o Caddyfile na hora. Navegador de verdade com dois jogadores segue sendo o playtest.
+  - **Sobrou (`ponytail:`):** os robôs começam todos no nascimento e se espalham devagar (cavam): mede bem a banda e os inimigos, mal a
+    entrada de chunks de 10 pessoas longe uma da outra; o `ERROR: ready_state != STATE_OPEN` do Godot aparece no log quando alguém cai (envio para a conexão
+    que está fechando; inofensivo).

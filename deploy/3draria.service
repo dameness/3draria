@@ -1,0 +1,22 @@
+# Servidor do 3draria (M6), como serviço do systemd. Instalação e uso: docs/DEPLOY.md.
+# Roda como o usuário draria (sem root), com o projeto em /home/draria/3draria. /etc/3draria.env (fora do git) tem DRARIA_PASSWORD (senha do
+# servidor) e DRARIA_WORLD (o mundo: user://worlds/servidor.wld; outro nome = outro mundo, os personagens ficam).
+[Unit]
+Description=3draria (servidor do jogo)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=draria
+WorkingDirectory=/home/draria/3draria
+EnvironmentFile=/etc/3draria.env
+ExecStart=/home/draria/3draria/.tools/godot --headless -- --server 8070 ${DRARIA_WORLD}
+# Parar com calma: o servidor vigia o arquivo `stop` 1x/s, salva o mundo e sai (o Godot headless não entrega o SIGTERM ao jogo).
+# O deploy.sh usa o mesmo arquivo para reiniciar com o código novo: o servidor sai sozinho e o Restart=always o sobe de novo.
+ExecStop=/bin/sh -c 'touch /home/draria/.local/share/godot/app_userdata/3draria/server/stop; while kill -0 $MAINPID 2>/dev/null; do sleep 1; done'
+TimeoutStopSec=90
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target
