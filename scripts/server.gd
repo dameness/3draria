@@ -5,6 +5,13 @@ extends Node3D
 # ponytail: não tira chunk da memória (só os que alguém editou/visitou ficam; teto = o mundo, 472 MB); a gravação (~14 MB) bloqueia o quadro por um instante, upgrade: thread.
 const SAVE_EVERY := 300.0
 const BACKUPS := 7
+const STATS_EVERY := 60.0   # linha "carga:" no log (com alguém dentro): quadros por segundo, o maior intervalo entre quadros, CPU do processo, inimigos
+
+var frames := 0
+var worst := 0
+var last_us := 0
+var cpu0 := -1
+var stats_tick := STATS_EVERY
 
 var path := ""
 var timer := SAVE_EVERY
@@ -39,7 +46,9 @@ func open(world_path: String) -> bool:
 
 func start(world_path: String, port: int) -> void:
 	Engine.max_fps = 60
+	cpu0 = _cpu()
 	DirAccess.make_dir_recursive_absolute($Net.root)   # (o arquivo `stop` vai aqui)
+	DirAccess.remove_absolute($Net.root + "stop")   # um `stop` velho (pedido com o servidor parado) o faria sair logo ao subir
 	if not FileAccess.file_exists(world_path):
 		DirAccess.make_dir_recursive_absolute(world_path.get_base_dir())
 		SaveGame._write(world_path, {"version": SaveGame.VERSION, "name": world_path.get_file().get_basename(), "seed": randi(), "size": WorldGen.SIZE_CHUNKS, "time": 60.0, "chunks": {}})
@@ -60,6 +69,21 @@ func start(world_path: String, port: int) -> void:
 
 
 func _process(delta: float) -> void:
+	var now := Time.get_ticks_usec()
+	if last_us > 0:
+		worst = maxi(worst, now - last_us)
+	last_us = now
+	frames += 1
+	stats_tick -= delta
+	if stats_tick <= 0.0:
+		var cpu := _cpu()
+		if not $Net.peers.is_empty():
+			print("carga: %d jogadores, %.0f quadros/s, pior quadro %d ms, CPU %s, inimigos %d, itens %d, chunks %d" % [$Net.peers.size(), frames / (STATS_EVERY - stats_tick),
+				worst / 1000, "%d%%" % ((cpu - cpu0) / (STATS_EVERY - stats_tick)) if cpu0 >= 0 and cpu >= 0 else "?", $Entities.enemies.size(), $Net.drops.size(), $World.chunks.size()])
+		cpu0 = cpu
+		stats_tick = STATS_EVERY
+		frames = 0
+		worst = 0
 	timer -= delta
 	stop_tick -= delta
 	if stop_tick <= 0.0:
@@ -75,6 +99,16 @@ func _process(delta: float) -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_CLOSE_REQUEST:   # fechar a janela (servidor com tela, em teste)
 		save()
+
+
+# Tiques de CPU (1/100 s) do processo até agora, todas as threads (Linux: /proc/self/stat; -1 fora dele). 100% = um núcleo cheio.
+func _cpu() -> int:
+	var f := FileAccess.open("/proc/self/stat", FileAccess.READ)
+	if f == null:
+		return -1
+	var t := f.get_line()   # (o /proc diz tamanho 0: get_as_text volta vazio)
+	var v := t.substr(t.rfind(")") + 2).split(" ")   # depois do nome do processo; utime e stime são os campos 14 e 15
+	return int(v[11]) + int(v[12])
 
 
 # Grava o mundo (as contas já foram gravadas quando o cliente mandou). Atômico: .tmp + rename (SaveGame._write).

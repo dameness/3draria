@@ -400,8 +400,8 @@ func state(s: Array, view: int) -> void:
 
 
 @rpc("authority", "unreliable_ordered")
-func states(list: Array) -> void:
-	for s in list:
+func states(z: Array) -> void:
+	for s in _unzip(z):
 		var r: Node3D = puppets.get(s[0])
 		if r == null:
 			continue
@@ -489,9 +489,9 @@ func _wear(r: Node3D, worn_names: Array) -> void:
 
 # Inimigos perto do jogador, 10 Hz: [id, nome do def, posição, yaw, vida, bits (1 investida, 2 fase 2, 4 envenenado, 8 em chamas)].
 @rpc("authority", "unreliable_ordered")
-func foe_states(list: Array) -> void:
+func foe_states(z: Array) -> void:
 	var now := Time.get_ticks_msec()
-	for f in list:
+	for f in _unzip(z):
 		if gone.has(f[0]):
 			continue
 		var e: Node3D = foes.get(f[0])
@@ -856,6 +856,17 @@ func _requeue(id: int, pos: Vector3) -> void:
 	p.queue = q
 
 
+# Listas grandes a 10–15 Hz (inimigos, jogadores) vão comprimidas: o var_to_bytes repete tipo e nome a cada entrada e o zstd corta ~3/4
+# (teste de carga, M6). [tamanho, bytes]; só servidor → cliente (o cliente confia no servidor).
+static func _zip(a: Array) -> Array:
+	var raw := var_to_bytes(a)
+	return [raw.size(), raw.compress(FileAccess.COMPRESSION_ZSTD)]
+
+
+static func _unzip(z: Array) -> Array:
+	return bytes_to_var(z[1].decompress(z[0], FileAccess.COMPRESSION_ZSTD))
+
+
 func _send_chunks() -> void:
 	for id in peers:
 		var q: Array = peers[id].queue
@@ -884,7 +895,7 @@ func _send_states() -> void:
 			if o != id and not s.is_empty() and (me.is_empty() or s[0].distance_to(me[0]) < NEAR):
 				list.append([o] + s)
 		if not list.is_empty():
-			states.rpc_id(id, list)
+			states.rpc_id(id, _zip(list))
 	if clock_tick <= 0.0:
 		clock_tick = 1.0
 		for id in peers:
@@ -904,7 +915,7 @@ func _send_foes() -> void:
 					var bits := (1 if e.mode == "dash" else 0) | (2 if e.phase == 2 else 0) | (4 if e.debuffs.has("poisoned") else 0) | (8 if e.debuffs.has("on_fire") else 0)
 					list.append([e.net_id, e.def.name, e.position, e.rotation.y, e.hp, bits | (16 if e == entities.boss else 0)])
 			if not list.is_empty():
-				foe_states.rpc_id(id, list)
+				foe_states.rpc_id(id, _zip(list))
 
 
 # ---------- cliente ----------
