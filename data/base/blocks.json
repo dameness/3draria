@@ -143,5 +143,13 @@
 	{"name": "crimstone_wall", "solid": false, "shape": "wall", "hammer": true, "mine": 1.5, "icon": "crimstone_wall_item", "tiles": {"all": "crimstone_wall"}},
 	{"name": "crimstone_wall_1", "solid": false, "shape": "wall", "wall": "crimstone_wall", "facing": 1, "hammer": true, "mine": 1.5, "item": false, "drop": "crimstone_wall", "tiles": {"all": "crimstone_wall"}},
 	{"name": "crimstone_wall_2", "solid": false, "shape": "wall", "wall": "crimstone_wall", "facing": 2, "hammer": true, "mine": 1.5, "item": false, "drop": "crimstone_wall", "tiles": {"all": "crimstone_wall"}},
-	{"name": "crimstone_wall_3", "solid": false, "shape": "wall", "wall": "crimstone_wall", "facing": 3, "hammer": true, "mine": 1.5, "item": false, "drop": "crimstone_wall", "tiles": {"all": "crimstone_wall"}}
+	{"name": "crimstone_wall_3", "solid": false, "shape": "wall", "wall": "crimstone_wall", "facing": 3, "hammer": true, "mine": 1.5, "item": false, "drop": "crimstone_wall", "tiles": {"all": "crimstone_wall"}},
+	{"name": "living_wood_wall_natural", "solid": false, "shape": "wall", "natural": true, "hammer": true, "mine": 1.5, "item": false, "drop": "living_wood_wall", "tiles": {"all": "living_wood_wall"}},
+	{"name": "living_wood_wall_natural_1", "solid": false, "shape": "wall", "wall": "living_wood_wall_natural", "facing": 1, "natural": true, "hammer": true, "mine": 1.5, "item": false, "drop": "living_wood_wall", "tiles": {"all": "living_wood_wall"}},
+	{"name": "living_wood_wall_natural_2", "solid": false, "shape": "wall", "wall": "living_wood_wall_natural", "facing": 2, "natural": true, "hammer": true, "mine": 1.5, "item": false, "drop": "living_wood_wall", "tiles": {"all": "living_wood_wall"}},
+	{"name": "living_wood_wall_natural_3", "solid": false, "shape": "wall", "wall": "living_wood_wall_natural", "facing": 3, "natural": true, "hammer": true, "mine": 1.5, "item": false, "drop": "living_wood_wall", "tiles": {"all": "living_wood_wall"}},
+	{"name": "dungeon_wall_natural", "solid": false, "shape": "wall", "natural": true, "hammer": true, "mine": 1.5, "item": false, "drop": "", "tiles": {"all": "dungeon_wall"}},
+	{"name": "dungeon_wall_natural_1", "solid": false, "shape": "wall", "wall": "dungeon_wall_natural", "facing": 1, "natural": true, "hammer": true, "mine": 1.5, "item": false, "drop": "", "tiles": {"all": "dungeon_wall"}},
+	{"name": "dungeon_wall_natural_2", "solid": false, "shape": "wall", "wall": "dungeon_wall_natural", "facing": 2, "natural": true, "hammer": true, "mine": 1.5, "item": false, "drop": "", "tiles": {"all": "dungeon_wall"}},
+	{"name": "dungeon_wall_natural_3", "solid": false, "shape": "wall", "wall": "dungeon_wall_natural", "facing": 3, "natural": true, "hammer": true, "mine": 1.5, "item": false, "drop": "", "tiles": {"all": "dungeon_wall"}}
 ]

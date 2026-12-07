@@ -48,6 +48,21 @@ func floor_world() -> Node3D:
 	return w
 
 
+# Wood Wall em toda célula de ar da caixa [a, b] encostada de lado num bloco sólido (não porta nem cadeira), virada para ele: a parede de fundo da moradia (housing.gd).
+func back_walls(w: Node3D, a: Vector3i, b: Vector3i, skip: Array = [], id: int = Blocks.ids.wood_wall) -> void:
+	for y in range(a.y, b.y + 1):
+		for z in range(a.z, b.z + 1):
+			for x in range(a.x, b.x + 1):
+				if w.get_block(x, y, z) != 0 or Vector3i(x, y, z) in skip:
+					continue
+				for f in 4:
+					var n: Vector3i = Vector3i(x, y, z) + Blocks.WALL_DIRS[f]
+					var nb: int = w.get_block(n.x, n.y, n.z)
+					if Blocks.cull[nb] == 1 and nb != Blocks.door_closed and nb != Blocks.ids.chair:
+						w.set_block(x, y, z, Blocks.wall_ids[id][f])
+						break
+
+
 func test_raycast():
 	var w := floor_world()
 	var hit: Dictionary = w.raycast(Vector3(20.5, 15.5, 20.5), Vector3.DOWN, 10)
@@ -122,7 +137,6 @@ func test_walls():
 	var inner := Array(a[Mesh.ARRAY_VERTEX]).filter(func(v): return v.y >= 11.0 and v.y <= 12.0 and v.z >= 4.0 and v.z <= 5.0 and v.x > 7.001 and v.x < 7.999)
 	check(not inner.is_empty() and inner.all(func(v): return is_equal_approx(v.x, 8.0 - Blocks.WALL_T)), "a malha é uma placa fina no lado +X da célula (%d vértices)" % inner.size())
 	check(p.entities.walled(Vector3i(22, 11, 20)) and not p.entities.walled(Vector3i(18, 11, 20)), "inimigo não nasce encostado no painel")
-	check(Housing.is_wall(sides[2]), "o painel fecha o cômodo, como a porta aberta")
 	# cursor inteligente com martelo: a mira no chão logo abaixo do painel sugere o painel (wiki Cursor modes); a picareta fica no chão
 	var eye := Vector3(20.5, 12.5, 20.5)
 	var low := (Vector3(23.4, 10.9, 20.5) - eye).normalized()
@@ -2414,6 +2428,12 @@ func test_living_tree():
 	var chest := Vector3i(x + 4, y - 13, z)
 	check(g.living_chests.has(chest) and w.get_block(chest.x, chest.y, chest.z) == Blocks.ids.chest and w.get_block(x - 4, y - 13, z + 2) == Blocks.ids.living_loom and w.get_block(x - 4, y - 13, z - 2) == Blocks.ids.chair, "sala do tesouro: baú, Living Loom e cadeira")
 	check(w.get_block(x, y + WorldGen.LIVING_TOP + 1, z) == Blocks.ids.chest and w.get_block(x, y + WorldGen.LIVING_TOP, z) == lw, "baú comum na plataforma do topo")
+	var nat: PackedInt32Array = Blocks.wall_ids[Blocks.ids.living_wood_wall_natural]
+	check(w.get_block(x - 5, y - 10, z) == nat[1] and w.get_block(x, y - 10, z - 3) == nat[3] and w.get_block(x, y - 10, z) == 0, "sala do tesouro: parede natural de madeira viva na borda, virada para a madeira; o meio fica livre")
+	var lined := 0
+	for yy in range(y - 8, y + WorldGen.LIVING_TOP):
+		lined += int(Blocks.wall_ids[Blocks.ids.living_wood_wall_natural].has(w.get_block(x - 2, yy, z)))
+	check(lined >= 15 and not Items.ids.has("living_wood_wall_natural") and Items.drop[nat[0]] == Items.ids.living_wood_wall, "o poço tem parede natural (%d); ela não vira item, mas o martelo solta a Living Wood Wall" % lined)
 	var leaves := 0
 	for dy in range(22, 40):
 		for dx in range(-12, 13):
@@ -3235,6 +3255,11 @@ func test_dungeon():
 				for x in range(g.dungeon_x, x1 + 1, 1):
 					chests += 1 if w.get_block(x, y, z) == g.CHEST else 0
 		check(chests >= 6, "seed %d: baús nas salas (%d)" % [sd, chests])
+		var dw: PackedInt32Array = Blocks.wall_ids[Blocks.ids.dungeon_wall_natural]
+		var lx := g.dungeon_x + 11   # 2ª sala em x: x 11..19 de ar, tijolo em 10 e 20
+		var lz := g.dungeon_z + 15
+		var ly := WorldGen.DUNGEON_Y + 6   # acima das portas
+		check(w.get_block(lx, ly, lz) == dw[1] and w.get_block(lx + 8, ly, lz) == dw[0] and w.get_block(lx + 4, ly, lz) == 0 and Items.drop[dw[0]] == -1, "seed %d: parede natural de tijolo encostada nas paredes da sala (sem item)" % sd)
 		w.free()
 	# tijolos protegidos até o Skeletron cair
 	var w := floor_world()
@@ -4878,6 +4903,10 @@ func test_testworld():
 		used[Vector2i(h.pos.x, h.pos.z)] = true
 	for pos in house_ids:
 		check(w.get_block(pos.x, pos.y, pos.z) == house_ids[pos], "casa de demonstração no lugar %s" % str(pos))
+	var hx := TestWorld.CX + 20
+	var hz := TestWorld.CZ + 2
+	var demo := Housing.check(w, Vector3i(hx + 3, TestWorld.FLAT + 2, hz + 2))
+	check(demo.valid and Housing.check(w, Vector3i(hx + 13, TestWorld.FLAT + 2, hz + 2)).reason.contains("cadeira"), "a casa do mundo de teste vale com Wood Wall (%d de %d da borda; %s); a outra só pede a cadeira" % [demo.backed, demo.edge, demo.reason])
 	for t in TestWorld.torches:
 		used[Vector2i(t.x, t.z)] = true
 		check(w.get_block(t.x, t.y, t.z) == Blocks.ids.torch, "tocha no lugar")
@@ -5132,6 +5161,8 @@ func test_death():
 	p.use_bed(bed)
 	check(p.bed == Vector3i.MAX and p.home() == p.spawn, "cama fora de um quarto fechado não muda o nascimento")
 	w.set_block(20, 11, 22, stone)
+	check(Housing.bedroom(w, bed) == "Faltam paredes de fundo no quarto.", "quarto fechado sem parede de fundo: a cama não vale (wiki Beds)")
+	back_walls(w, Vector3i(21, 11, 21), Vector3i(24, 12, 23), [Vector3i(24, 11, 23)])   # (a lápide cai em 24,11,23)
 	p.use_bed(bed)
 	check(p.bed == bed and p.home() == Vector3(22.5, 11, 22.5), "cama num quarto fechado vira o ponto de nascimento")
 	p.interact()
@@ -5233,6 +5264,7 @@ func test_sleep():
 				w.set_block(x, y, z, stone if x == 20 or x == 25 or z == 20 or z == 24 or y == 13 else 0)
 	var bed := Vector3i(22, 11, 22)
 	w.set_block(bed.x, bed.y, bed.z, Blocks.ids.bed)
+	back_walls(w, Vector3i(21, 11, 21), Vector3i(24, 12, 23))
 	p.since_hit = 100.0
 	var awake: float = p.regen_rate()
 	p.use_bed(bed)
@@ -5485,6 +5517,18 @@ func test_housing():
 	w.set_block(24, 11, 23, Blocks.ids.workbench)
 	w.set_block(22, 11, 22, Blocks.ids.chair)
 	var home := Vector3i(22, 12, 22)
+	check(Housing.check(w, home).reason.contains("parede de fundo"), "sem parede de fundo a casa não vale (wiki Housing): %s" % Housing.check(w, home).reason)
+	back_walls(w, Vector3i(21, 11, 21), Vector3i(24, 12, 23), [], Blocks.ids.living_wood_wall_natural)
+	check(Housing.check(w, home).reason.contains("parede de fundo") and not p.entities.walled(Vector3i(22, 11, 21)), "parede natural não vale na moradia nem impede o spawn")
+	for y in [11, 12]:
+		for z in range(21, 24):
+			for x in range(21, 25):
+				if Blocks.natural[w.get_block(x, y, z)]:
+					w.set_block(x, y, z, 0)
+	back_walls(w, Vector3i(21, 11, 21), Vector3i(24, 12, 23), [Vector3i(21, 12, 23), Vector3i(22, 12, 23), Vector3i(23, 12, 23), Vector3i(24, 12, 23)])
+	var low := Housing.check(w, home)
+	check(not low.valid and low.edge == 17 and low.backed == 12 and low.reason.contains("faltam 1"), "12 de 17 blocos da borda com painel: falta 1 para 75%% (%s)" % low.reason)
+	back_walls(w, Vector3i(21, 11, 21), Vector3i(24, 12, 23))
 	var r := Housing.check(w, home)
 	check(r.valid and r.cells.size() == 4 * 3 * 2 - 2 and r.light and r.table and r.chair, "casa completa é válida (%d blocos de ar; %s)" % [r.cells.size(), r.reason])
 	check(Housing.report(w, Vector3i(22, 11, 22)).contains("Casa válida"), "a cadeira responde que a casa vale")
@@ -5509,6 +5553,12 @@ func test_housing():
 	w.set_block(20, 11, 22, 0)
 	w.set_block(20, 12, 22, 0)
 	check(Housing.check(w, home).reason.contains("fechada"), "sem a porta o cômodo escapa")
+	var wood: PackedInt32Array = Blocks.wall_ids[Blocks.ids.wood_wall]
+	w.set_block(20, 11, 22, wood[1])
+	w.set_block(20, 12, 22, wood[1])
+	check(Housing.check(w, home).valid, "painel no vão com a placa do lado de fora fecha o cômodo")
+	w.set_block(20, 12, 22, wood[3])
+	check(Housing.check(w, home).reason.contains("fechada"), "placa encostada no lado do vão (não na frente): o ar escapa")
 	w.set_block(20, 11, 22, Blocks.door_closed)
 	w.set_block(20, 12, 22, Blocks.door_closed)
 	# pequena demais: cômodo 2 x 2 x 2 (8 blocos)

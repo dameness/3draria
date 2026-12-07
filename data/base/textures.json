@@ -442,5 +442,6 @@
 	"ebonstone_wall": {"wiki": "Ebonstone_Wall_(placed)", "crop": [16, 16], "pattern": "noise", "colors": ["#3c3450", "#322a44", "#463e5c"]},
 	"ebonstone_wall_item": {"wiki": "Ebonstone_Wall"},
 	"crimstone_wall": {"wiki": "Crimstone_Wall_(placed)", "crop": [16, 16], "pattern": "noise", "colors": ["#5a2a2a", "#4a2222", "#6a3232"]},
-	"crimstone_wall_item": {"wiki": "Crimstone_Wall"}
+	"crimstone_wall_item": {"wiki": "Crimstone_Wall"},
+	"dungeon_wall": {"wiki": "Blue_Brick_Wall_(placed)", "crop": [16, 16], "pattern": "bricks", "colors": ["#232c5c", "#1e2650", "#2a356a"]}
 }

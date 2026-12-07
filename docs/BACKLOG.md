@@ -85,14 +85,21 @@ Escala: 1 árvore = 30 de tronco e 12 de raio de copa (a wiki: ~50 tiles); 1 a 3
 Wood, Stone, Dirt, Glass, Hive, Cloud Wall (bancada), Living Wood e Living Leaf Wall (Living Loom), 4 por bloco; Sandstone, Snow, Mud, Ebonstone e Crimstone Wall
 na bancada com `wiki_ok` (a wiki pede também Ecto Mist, do cemitério, que não existe; tirar o `wiki_ok` quando houver). Painel de 0,1 bloco sem colisão (`shape: "wall"`), encostado na face mirada
 (mirando chão/teto: no lado para onde se olha, `Blocks.wall_side`); 4 ids por parede (`facing`, `Blocks.wall_ids`). A mira pega só a placa (`world._hits_wall`);
-só o martelo tira (poder × 1,5; o de madeira, 3 golpes); fecha o cômodo na moradia (como a porta aberta) e impede o spawn encostado nele (`entities.walled`).
+só o martelo tira (poder × 1,5; o de madeira, 3 golpes) e impede o spawn encostado nele (`entities.walled`).
 Glass Wall: `translucent: true` vai para uma 3ª superfície do chunk (`glass_out`, shaders/glass.gdshader: alfa do sprite + reflexo que passa).
 Água: entra na célula do painel e o leva, que cai como item (`liquid._room`, `world.washed` → entities.gd); a lava não (o item queimaria) e continua barrada.
-**Orçamento de ids:** o bloco é 1 byte (máx. 255) e cada parede gasta 4; com estas 13 paredes o blocks.json tem 145 entradas. Hardmode/Calamity precisam de
-blocos: mais paredes só se valer a pena, ou com a camada de paredes por célula (que também deixaria água, tocha e móvel junto do painel; muda o save).
-Faltam: paredes naturais da geração (Dirt/Stone Wall nas cavernas, Dungeon/Living Wood; mudaria a geração = mundo novo), Ice/Hardened Sand/Obsidian Wall (Ecto Mist;
-ficaram de fora pelo orçamento de ids), tijolos (os blocos de tijolo não existem), tocha ou móvel no mesmo lugar do painel e água junto com ele (a célula guarda um bloco só),
-e a moradia exigir parede (aqui ela só conta como parede).
+**Moradia e cama exigem parede de fundo** (wiki Housing/Beds; dono aprovou 75%): `Housing.WALLED` = 75% das células de borda do cômodo (ar encostado de lado num bloco
+sólido; porta e cadeira não contam) com painel posto pelo jogador. A célula do painel é ar do cômodo; a placa só fecha o lado em que encosta (`Housing.plate`: painel num
+vão fecha se a placa está do lado de fora). Casas antigas sem painel perdem o morador até receberem painel. O mundo de teste reveste a casa com Wood Wall.
+**Paredes naturais** (`"natural": true`, wiki "unsafe walls"; 4 ids cada, sem item): Living Wood Wall nas Living Trees (poço, sala do tesouro e túneis; o martelo solta a
+Living Wood Wall) e tijolo azul no dungeon (sem drop: a Blue Brick Wall não existe). Não valem na moradia, não impedem spawn, a água as leva sem item. `world_gen._living_wall`,
+túneis em `_living`, `_dungeon_block(..., walls)`. Mudou a geração: só aparecem em mundo novo.
+**Orçamento de ids (dono escolheu (a), 4 ids por parede):** o bloco é 1 byte (máx. 255); com 13 paredes + 2 naturais o blocks.json tem 153 entradas. Hardmode/Calamity
+devem pedir ~60-80 blocos (~230): parede nova só se valer muito. (b) camada de paredes por célula (1 byte a mais no chunk: tipo+lado; tocha, água e móvel junto do painel,
+52 ids livres) muda save (.wld v4 com migração), rede, mesher, mira, líquido e moradia: só se o orçamento estourar.
+Faltam: Dirt/Stone Wall naturais nas cavernas (o dono não quis: painel cor-de-pedra na frente da pedra, bake mais lento, tira o lugar de tocha/água na borda),
+Ice/Hardened Sand/Obsidian Wall (Ecto Mist; orçamento de ids), tijolos (os blocos de tijolo não existem; com eles, a Blue Brick Wall que a natural do dungeon soltaria),
+tocha ou móvel no mesmo lugar do painel e água junto com ele (a célula guarda um bloco só).
 
 ## Cama (feita: item, bloco, ponto de nascimento no .plr por mundo, dormir)
 **Dormir:** botão direito na cama deita (corpo de costas, câmera baixa, tela escura, "Z" subindo) e a hora corre 5× (`clock.speed`, `Player.SLEEP_SPEED`) e a regeneração ×1,3; levanta ao andar/pular, ao clicar direito de novo, ao levar dano, ao quebrarem a cama ou ao usar espelho; com chefe vivo continua deitado mas a hora não acelera. Dormir também define o nascimento se o quarto vale; **Shift + direito** só remove o ponto. Não precisa de quarto válido para dormir. Faltam: o resto do mundo acelerar junto (mudas, grama que espalha, líquidos e chuva usam o tempo real; só o relógio e o que depende dele, como spawn por horário e o Olho, acompanham), cabeça/pés da cama (o bloco é um só; a cabeceira é sempre -X), acordar sozinho ao amanhecer (a wiki também não acorda), as outras condições da wiki (invasões, Blood Moon, eclipse não existem).

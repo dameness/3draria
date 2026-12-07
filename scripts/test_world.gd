@@ -108,10 +108,11 @@ static func build() -> void:
 	labels.append({"pos": Vector3(CX + 0.5, FLAT + 5.2, SHOWCASE_Z - 3.5), "text": "VITRINE DE INIMIGOS (parados; ainda levam golpe)", "size": 0.008})
 
 
-# Casa de demonstração com o canto (x0, z0): 7 x 7 de fora, 5 de ar por 3 de altura, piso e paredes de tijolo de sunplate, porta ao sul, tocha e bancada; com
-# a cadeira, ela é uma moradia válida (housing.gd).
+# Casa de demonstração com o canto (x0, z0): 7 x 7 de fora, 5 de ar por 3 de altura, piso e paredes de tijolo de sunplate, porta ao sul, Wood Wall na borda
+# de dentro (menos na frente da porta), tocha e bancada; com a cadeira, ela é uma moradia válida (housing.gd).
 static func _house(x0: int, z0: int, with_chair: bool) -> void:
 	var walls: int = Blocks.ids.sunplate
+	var panel: PackedInt32Array = Blocks.wall_ids[Blocks.ids.wood_wall]
 	for dz in 7:
 		for dx in 7:
 			for y in range(FLAT, FLAT + 5):
@@ -121,6 +122,8 @@ static func _house(x0: int, z0: int, with_chair: bool) -> void:
 					b = walls
 				if dx == 3 and dz == 6 and y in [FLAT + 1, FLAT + 2]:   # porta de 2 blocos ao sul
 					b = Blocks.door_closed
+				elif b == 0 and (dz == 1 or dz == 5 or dx == 1 or dx == 5) and not (dx == 3 and dz == 5 and y < FLAT + 3):   # painel encostado na parede (Blocks.WALL_DIRS)
+					b = panel[3 if dz == 1 else 2 if dz == 5 else 1 if dx == 1 else 0]
 				houses.append({"pos": Vector3i(x0 + dx, y, z0 + dz), "id": b})
 	for e in [[Vector3i(x0 + 1, FLAT + 1, z0 + 1), Blocks.ids.torch], [Vector3i(x0 + 5, FLAT + 1, z0 + 1), Blocks.ids.workbench]] + ([[Vector3i(x0 + 3, FLAT + 1, z0 + 2), Blocks.ids.chair]] if with_chair else []):
 		houses.append({"pos": e[0], "id": e[1]})

@@ -139,8 +139,8 @@ func set_block(x: int, y: int, z: int, id: int, wake := true) -> void:
 	var lx := posmod(x, C)
 	var lz := posmod(z, C)
 	var old: int = chunks[c][lx + lz * C + y * C * C]
-	if Blocks.shape[old] == "wall" and Blocks.liquid[id] and authority:
-		washed.append([Vector3i(x, y, z), Items.drop[old]])   # a água levou o painel de parede (liquid.gd _room): entities.gd o solta como item
+	if Blocks.shape[old] == "wall" and Blocks.liquid[id] and authority and not Blocks.natural[old]:
+		washed.append([Vector3i(x, y, z), Items.drop[old]])   # a água levou o painel de parede (liquid.gd _room): entities.gd o solta como item (a natural some)
 	if old != id and (old == Blocks.ids.chest or old == Blocks.ids.tombstone):   # o baú/lápide saiu: conteúdo e texto vão junto (em todos os lados da rede)
 		chests.erase(Vector3i(x, y, z))
 		tombs.erase(Vector3i(x, y, z))

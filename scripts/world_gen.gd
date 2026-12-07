@@ -118,6 +118,8 @@ var ICE: int
 var HALLOW_GRASS: int
 var PEARLSTONE: int
 var BRICK: int
+var DUNGEON_WALL: PackedInt32Array   # parede natural (4 lados, Blocks.WALL_DIRS) no dungeon e nas Living Trees: não vira item nem vale na moradia
+var LIVING_WALL: PackedInt32Array
 var TORCH: int
 var TRACK: int
 var ROPE: int
@@ -199,6 +201,8 @@ func _init(world_seed: int, dir := "res://data/base") -> void:
 	SANDSTONE = Blocks.ids.sandstone
 	ICE = Blocks.ids.ice_block
 	BRICK = Blocks.ids.dungeon_brick
+	DUNGEON_WALL = Blocks.wall_ids[Blocks.ids.dungeon_wall_natural]
+	LIVING_WALL = Blocks.wall_ids[Blocks.ids.living_wood_wall_natural]
 	TORCH = Blocks.ids.torch
 	TRACK = Blocks.ids.minecart_track
 	ROPE = Blocks.ids.rope
@@ -791,6 +795,8 @@ func _living(d: PackedByteArray, cx: int, cz: int) -> void:
 					var b := _living_block(t, dx, dz, dy)
 					if b == -1:
 						continue
+					if b == AIR:
+						b = _living_wall(t, dx, dz, dy)
 					var i: int = lx + lz * CHUNK + (t.y + dy) * layer
 					if b == LEAVES and d[i] != AIR:   # a copa só ocupa o ar (o morro fica)
 						continue
@@ -806,13 +812,26 @@ func _living(d: PackedByteArray, cx: int, cz: int) -> void:
 				if s < tn.lo or s > tn.hi or absi(p) > 1:
 					continue
 				d[lx + lz * CHUNK + (tn.y - 1) * layer] = LIVING_WOOD
+				var out := Vector3i(p, 0, 0) if not along else Vector3i(0, 0, p)   # o lado de fora do túnel (p = ±1)
+				var nx := lx + out.x
+				var nz := lz + out.z
+				var side := p != 0 and (nx < 0 or nx >= CHUNK or nz < 0 or nz >= CHUNK or Blocks.cull[d[nx + nz * CHUNK + tn.y * layer]] == 1)
 				for k in 3:
-					var b := AIR
+					var b := LIVING_WALL[Blocks.WALL_DIRS.find(out)] if side else AIR   # parede natural de madeira viva encostada no lado do túnel
 					if k == 0 and p == 0 and s == tn.lo + 9:
 						b = CHEST
 					elif k == 1 and p == 1 and (s - tn.lo) % 7 == 3:
 						b = TORCH
 					d[lx + lz * CHUNK + (tn.y + k) * layer] = b
+
+
+# Ar do poço ou da sala do tesouro encostado de lado na madeira viva que fica do lado de fora (além do poço 5x5): parede natural virada para ela; senão AIR.
+func _living_wall(t: Dictionary, dx: int, dz: int, dy: int) -> int:
+	for f in 4:
+		var n: Vector3i = Vector3i(dx, 0, dz) + Blocks.WALL_DIRS[f]
+		if maxi(absi(n.x), absi(n.z)) >= 3 and (absi(n.x) > absi(dx) or absi(n.z) > absi(dz)) and _living_block(t, n.x, n.z, dy) == LIVING_WOOD:
+			return LIVING_WALL[f]
+	return AIR
 
 
 # O bloco da árvore t na posição relativa (dx, dy, dz) ao tronco no chão; -1 = não toca. Tronco com raiz alargada, poço 5x5 com escada em espiral,
@@ -863,7 +882,7 @@ func _living_block(t: Dictionary, dx: int, dz: int, dy: int) -> int:
 	return b
 
 
-func _dungeon_block(wx: int, y: int, wz: int) -> int:
+func _dungeon_block(wx: int, y: int, wz: int, walls := true) -> int:
 	var ax := wx - dungeon_x
 	var az := wz - dungeon_z
 	var ay := y - DUNGEON_Y
@@ -893,6 +912,11 @@ func _dungeon_block(wx: int, y: int, wz: int) -> int:
 		return CHEST
 	if ly == 3 and lx == 5 and lz == 1 and h > 0.4:
 		return TORCH
+	if walls and (lx == 1 or lz == 1 or lx == DUNGEON_CELL - 1 or lz == DUNGEON_CELL - 1):   # parede natural de tijolo encostada no tijolo do lado (não na frente da porta)
+		for f in 4:
+			var n: Vector3i = Blocks.WALL_DIRS[f]
+			if _dungeon_block(wx + n.x, y, wz + n.z, false) == BRICK:
+				return DUNGEON_WALL[f]
 	return AIR
 
 

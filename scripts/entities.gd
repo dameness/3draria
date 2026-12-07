@@ -375,7 +375,8 @@ func _spawn_near(who: Node3D) -> void:
 # Inimigo não nasce na célula p (nem na de cima) se ela ou uma vizinha de lado tem painel de parede (wiki Walls: parede posta pelo jogador impede o spawn).
 func walled(p: Vector3i) -> bool:
 	for c in [p, p + Vector3i.UP, p + Vector3i(1, 0, 0), p + Vector3i(-1, 0, 0), p + Vector3i(0, 0, 1), p + Vector3i(0, 0, -1)]:
-		if Blocks.shape[world.get_block(c.x, c.y, c.z)] == "wall":
+		var b: int = world.get_block(c.x, c.y, c.z)
+		if Blocks.shape[b] == "wall" and not Blocks.natural[b]:   # a parede natural (wiki: "unsafe") não impede
 			return true
 	return false
 

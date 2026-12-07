@@ -96,7 +96,7 @@ scripts/             setup-godot.sh e um .gd por sistema:
   blocks.gd          carrega blocks.json/textures.json (id = posição na lista, 0 = ar)
   atlas.gd           gera o atlas 16x16 procedural
   world_gen.gd       ruído em camadas → PackedByteArray por chunk (16x16x128); o mundo é uma ilha redonda de 1920x1920 (oceano fundo a partir de `LAND_RADIUS`, biomas em faixas por raio/ângulo, dungeon na borda) com ilhas flutuantes (y ≥ SKY_BASE) e Living Trees (`_plan_living`/`_living`: árvores gigantes de living_wood com poço, túneis e sala do tesouro)
-  housing.gd         moradia de habitante (wiki Housing em 3D): cômodo fechado com tocha, bancada e cadeira; portas contam como parede
+  housing.gd         moradia de habitante (wiki Housing em 3D): cômodo fechado com tocha, bancada, cadeira e 75% da borda com painel de parede de fundo (a cama também)
   spelunker.gd       brilhos do Espeleólogo vistos através da terra (varre os chunks com find, sem laço por bloco)
   timber.gd          árvores (wiki Tree): dano por tile, queda da árvore inteira com animação, madeira e acorn; a muda cresce em world.gd
   combat.gd          sorteios do dano da wiki: variância de ±15% (antes da defesa) e crítico de 4% (×2 depois da defesa, +40% de recuo)

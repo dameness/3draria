@@ -25,6 +25,7 @@ static var liquid_level := PackedByteArray()  # id -> nível 1-8 do líquido (8 
 static var level_ids := {}                 # id do líquido cheio -> PackedInt32Array de 9 ids (índice = nível; 0 = ar)
 static var facing := PackedByteArray()     # id -> lado do painel de parede (índice em WALL_DIRS); 0 nos outros blocos
 static var wall_ids := {}                  # id da parede (facing 0, o que vira item) -> PackedInt32Array dos 4 ids por facing
+static var natural := PackedByteArray()    # id -> 1 se é parede natural da geração (wiki: "unsafe"): não vale na moradia, não impede spawn, a água leva sem item
 static var soft := PackedByteArray()       # id -> 1 se a mira atravessa e colocar bloco substitui (plantas, líquidos)
 static var clear := PackedByteArray()      # id -> 1 se a luz do céu passa (tronco e folhas: a copa só sombreia de leve)
 static var glow := PackedByteArray()       # id -> 1 se brilha sozinho (lava)
@@ -70,6 +71,7 @@ static func load_pack(dir := "res://data/base") -> void:
 	liquid_level.clear()
 	level_ids.clear()
 	facing.clear()
+	natural.clear()
 	wall_ids.clear()
 	soft.clear()
 	glow.clear()
@@ -109,6 +111,7 @@ static func load_pack(dir := "res://data/base") -> void:
 			by_level[liquid_level[-1]] = ids[b.name]
 			level_ids[liquid_kind[-1]] = by_level
 		facing.append(b.get("facing", 0))
+		natural.append(1 if b.get("natural", false) else 0)
 		if shape[-1] == "wall":   # parede de fundo: um painel por lado; as 4 variantes apontam para a de facing 0 em "wall"
 			var by_side: PackedInt32Array = wall_ids.get(ids[b.get("wall", b.name)], PackedInt32Array([0, 0, 0, 0]))
 			by_side[facing[-1]] = ids[b.name]
