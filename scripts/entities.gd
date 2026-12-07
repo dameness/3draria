@@ -67,6 +67,9 @@ func _physics_process(delta: float) -> void:
 
 
 func _world_tick(delta: float) -> void:
+	for w in world.washed:   # painel de parede levado pela água
+		spawn_drop(w[1], 1, Vector3(w[0]) + Vector3(0.5, 0.5, 0.5))
+	world.washed.clear()
 	if world.meteor_due and meteor == null and clock.is_night() and clock.time >= clock.DAY_SECONDS + clock.NIGHT_SECONDS / 2.0:
 		start_meteor()   # depois do 1º chefe do mal, um meteorito cai na 1ª meia-noite (ou já, se ele caiu depois dela)
 	_old_man()

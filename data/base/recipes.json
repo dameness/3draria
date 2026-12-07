@@ -152,5 +152,14 @@
 	{"result": "wood_wall", "count": 4, "needs": {"wood": 1}, "station": "workbench"},
 	{"result": "stone_wall", "count": 4, "needs": {"stone": 1}, "station": "workbench"},
 	{"result": "dirt_wall", "count": 4, "needs": {"dirt": 1}, "station": "workbench"},
-	{"result": "living_wood_wall", "count": 4, "needs": {"wood": 1}, "station": "living_loom"}
+	{"result": "living_wood_wall", "count": 4, "needs": {"wood": 1}, "station": "living_loom"},
+	{"result": "glass_wall", "count": 4, "needs": {"glass": 1}, "station": "workbench"},
+	{"result": "hive_wall", "count": 4, "needs": {"hive": 1}, "station": "workbench"},
+	{"result": "cloud_wall", "count": 4, "needs": {"cloud": 1}, "station": "workbench"},
+	{"result": "living_leaf_wall", "count": 4, "needs": {"wood": 1}, "station": "living_loom"},
+	{"result": "sandstone_wall", "count": 4, "needs": {"sandstone": 1}, "station": "workbench", "wiki_ok": ["recipe"]},
+	{"result": "snow_wall", "count": 4, "needs": {"snow_block": 1}, "station": "workbench", "wiki_ok": ["recipe"]},
+	{"result": "mud_wall", "count": 4, "needs": {"mud": 1}, "station": "workbench", "wiki_ok": ["recipe"]},
+	{"result": "ebonstone_wall", "count": 4, "needs": {"ebonstone": 1}, "station": "workbench", "wiki_ok": ["recipe"]},
+	{"result": "crimstone_wall", "count": 4, "needs": {"crimstone": 1}, "station": "workbench", "wiki_ok": ["recipe"]}
 ]

@@ -101,8 +101,9 @@ static func _padded(d: PackedByteArray, nb: Array) -> PackedByteArray:
 # corners: vizinhos de canto [+X+Z, +X-Z, -X+Z, -X-Z], só como fontes de luz (vazio ou ausente = sem tocha de lá).
 # Retorna os arrays da superfície opaca para ArrayMesh.add_surface_from_arrays, ou [] se não houver faces.
 # water_out (opcional) recebe os arrays da superfície da água, se houver. models_out (opcional) recebe [id, posição local, luz (Color de _light)]
-# de cada bloco com modelo voxel (shape "model"): o world.gd os instancia à parte, fora da malha.
-static func build(d: PackedByteArray, nb: Array, tile_count: int, water_out := [], corners := [], models_out := []) -> Array:
+# de cada bloco com modelo voxel (shape "model"): o world.gd os instancia à parte, fora da malha. glass_out (opcional) recebe os arrays das
+# formas translúcidas (`translucent`: Glass Wall), desenhadas com o alfa do sprite (shaders/glass.gdshader).
+static func build(d: PackedByteArray, nb: Array, tile_count: int, water_out := [], corners := [], models_out := [], glass_out := []) -> Array:
 	var solid := Blocks.cull
 	var special := Blocks.special
 	var liquid := Blocks.liquid
@@ -115,6 +116,7 @@ static func build(d: PackedByteArray, nb: Array, tile_count: int, water_out := [
 	var idx := PackedInt32Array()
 	var a := _new()   # formas especiais e lava, juntadas à superfície opaca no fim
 	var wd := _new()  # água
+	var gd := _new()  # vidro
 	var tw := 1.0 / tile_count
 	var lights := _light_field(d, nb, corners)
 	var hts := PackedInt32Array()   # por coluna da cópia com margem: [0, PP) primeiro y livre acima do chão, [PP, 2 PP) acima da copa; -1 = ainda não calculado
@@ -138,7 +140,7 @@ static func build(d: PackedByteArray, nb: Array, tile_count: int, water_out := [
 					elif Blocks.model[b] != "":
 						models_out.append([b, Vector3i(x, y, z), _light(p, hts, lights, x, y, z)])
 					else:
-						_shape(a, b, Vector3(x, y, z), tw, _light(p, hts, lights, x, y, z), p, pi)
+						_shape(gd if Blocks.translucent[b] else a, b, Vector3(x, y, z), tw, _light(p, hts, lights, x, y, z), p, pi)
 					continue
 				# Caminho rápido: bloco interno cercado por sólidos não tem face visível.
 				if solid[p[pi + 1]] and solid[p[pi - 1]] and solid[p[pi + P]] and solid[p[pi - P]] \
@@ -188,6 +190,9 @@ static func build(d: PackedByteArray, nb: Array, tile_count: int, water_out := [
 	water_out.clear()
 	if not wd.v.is_empty():
 		water_out.append_array(_arrays(wd))
+	glass_out.clear()
+	if not gd.v.is_empty():
+		glass_out.append_array(_arrays(gd))
 	if verts.is_empty():
 		return []
 	var arrays := []

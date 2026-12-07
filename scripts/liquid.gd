@@ -121,10 +121,12 @@ static func _at(chunks: Dictionary, x: int, y: int, z: int) -> int:
 
 
 # Quanto do líquido `kind` cabe no bloco n: ar e plantas recebem tudo (a planta é levada), o mesmo líquido só o que falta.
+# Painel de parede de fundo: a água passa (wiki: parede não segura líquido) e o leva, que vira item (world.washed); a lava não, para
+# não queimar o item (ponytail: a célula guarda um bloco só; água e parede juntas pedem uma camada de paredes por célula).
 static func _room(n: int, kind: int) -> int:
 	if n < 0:
 		return 0
-	if n == 0 or (Blocks.soft[n] and not Blocks.liquid[n]):
+	if n == 0 or (Blocks.soft[n] and not Blocks.liquid[n]) or (Blocks.shape[n] == "wall" and kind == Blocks.ids.water):
 		return 8
 	if Blocks.liquid[n] and Blocks.liquid_kind[n] == kind:
 		return 8 - Blocks.liquid_level[n]

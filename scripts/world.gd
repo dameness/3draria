@@ -18,12 +18,14 @@ const DIAG: Array[Vector2i] = [Vector2i(1, 1), Vector2i(1, -1), Vector2i(-1, 1),
 
 var gen: WorldGen
 var liquid := Liquid.new()   # água e lava fluindo (liquid.gd)
+var washed: Array = []       # [posição, item] dos painéis de parede que a água levou; entities.gd os solta no chão
 var chunks := {}   # Vector2i -> PackedByteArray
 var meshes := {}   # Vector2i -> MeshInstance3D, ou null (sem faces / em construção)
 var model_nodes := {}   # Vector2i -> [MeshInstance3D]: blocos com modelo voxel do chunk (fora da malha; o material de cada um leva a luz do lugar)
 var daylight := [1.0, Vector3.ONE]   # última luz do dia (set_light), para os modelos novos
 var material := ShaderMaterial.new()   # shaders/chunk.gdshader: atlas × luz do céu/tochas
 var water_material := ShaderMaterial.new()   # shaders/water.gdshader: superfície translúcida da água
+var glass_material := ShaderMaterial.new()   # shaders/glass.gdshader: formas translúcidas (Glass Wall), com o alfa do sprite
 var atlas_texture: ImageTexture
 var pending: Array[Vector2i] = []   # chunks no alcance que ainda esperam a mesh (o mais perto no fim)
 var meshable: Array[Vector2i] = []     # desses, os que já têm dados (e os dos vizinhos) e podem virar mesh
@@ -73,7 +75,8 @@ func _ready() -> void:
 	atlas_texture = ImageTexture.create_from_image(atlas_image)
 	material.shader = preload("res://shaders/chunk.gdshader")
 	water_material.shader = preload("res://shaders/water.gdshader")
-	for m in [material, water_material]:
+	glass_material.shader = preload("res://shaders/glass.gdshader")
+	for m in [material, water_material, glass_material]:
 		m.set_shader_parameter("atlas", atlas_texture)
 
 
@@ -86,7 +89,7 @@ func set_aura(at: Vector3, radius: float, power: float, color := Color(1.0, 0.92
 
 # Luz do dia (day_night.gd): claridade do céu, cor dela e direção de onde vem (sol ou lua).
 func set_light(daylight_v: float, tint: Vector3, dir: Vector3) -> void:
-	for m in [material, water_material]:
+	for m in [material, water_material, glass_material]:
 		m.set_shader_parameter("daylight", daylight_v)
 		m.set_shader_parameter("sky_tint", tint)
 	material.set_shader_parameter("light_dir", dir)
@@ -136,6 +139,8 @@ func set_block(x: int, y: int, z: int, id: int, wake := true) -> void:
 	var lx := posmod(x, C)
 	var lz := posmod(z, C)
 	var old: int = chunks[c][lx + lz * C + y * C * C]
+	if Blocks.shape[old] == "wall" and Blocks.liquid[id] and authority:
+		washed.append([Vector3i(x, y, z), Items.drop[old]])   # a água levou o painel de parede (liquid.gd _room): entities.gd o solta como item
 	if old != id and (old == Blocks.ids.chest or old == Blocks.ids.tombstone):   # o baú/lápide saiu: conteúdo e texto vão junto (em todos os lados da rede)
 		chests.erase(Vector3i(x, y, z))
 		tombs.erase(Vector3i(x, y, z))
@@ -527,9 +532,10 @@ func _job(r: Dictionary) -> void:
 		return
 	var k: Vector2i = r.k
 	r.water = []
+	r.glass = []
 	r.models = []
 	r.arrays = ChunkMesher.build(r.chunks[k], NB.map(func(o): return r.chunks.get(k + o, PackedByteArray())), Blocks.textures.size(), r.water,
-		DIAG.map(func(o): return r.chunks.get(k + o, PackedByteArray())), r.models)
+		DIAG.map(func(o): return r.chunks.get(k + o, PackedByteArray())), r.models, r.glass)
 
 
 func _apply(r: Dictionary) -> void:
@@ -547,10 +553,10 @@ func _apply(r: Dictionary) -> void:
 		meshes[k] = null
 	_free_models(k)
 	_spawn_models(k, r.models)
-	if r.arrays.is_empty() and r.water.is_empty():
+	if r.arrays.is_empty() and r.water.is_empty() and r.glass.is_empty():
 		return
 	var mesh := ArrayMesh.new()
-	for s in [[r.arrays, material], [r.water, water_material]]:  # superfície 0 = opaca, 1 = água
+	for s in [[r.arrays, material], [r.water, water_material], [r.glass, glass_material]]:  # opaca, água, vidro (as que houver)
 		if not s[0].is_empty():
 			mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, s[0])
 			mesh.surface_set_material(mesh.get_surface_count() - 1, s[1])

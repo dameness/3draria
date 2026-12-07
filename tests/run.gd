@@ -123,6 +123,40 @@ func test_walls():
 	check(not inner.is_empty() and inner.all(func(v): return is_equal_approx(v.x, 8.0 - Blocks.WALL_T)), "a malha é uma placa fina no lado +X da célula (%d vértices)" % inner.size())
 	check(p.entities.walled(Vector3i(22, 11, 20)) and not p.entities.walled(Vector3i(18, 11, 20)), "inimigo não nasce encostado no painel")
 	check(Housing.is_wall(sides[2]), "o painel fecha o cômodo, como a porta aberta")
+	# cursor inteligente com martelo: a mira no chão logo abaixo do painel sugere o painel (wiki Cursor modes); a picareta fica no chão
+	var eye := Vector3(20.5, 12.5, 20.5)
+	var low := (Vector3(23.4, 10.9, 20.5) - eye).normalized()
+	p.slot = 2
+	check(p.find_target(eye, low).get("pos") == Vector3i(23, 10, 20), "sem o cursor inteligente o martelo mira o chão")
+	p.smart_cursor = true
+	check(p.find_target(eye, low).get("pos") == Vector3i(23, 11, 20), "cursor inteligente: o martelo prefere o painel de parede perto da mira")
+	p.slot = 1
+	check(p.find_target(eye, low).get("pos") == Vector3i(23, 10, 20), "cursor inteligente: a picareta continua no chão")
+	p.smart_cursor = false
+	# vidro: o painel vai para a superfície transparente (alfa do sprite), não para a opaca
+	var glass: PackedInt32Array = Blocks.wall_ids[Blocks.ids.glass_wall]
+	w.set_block(23, 12, 20, glass[0])
+	var gl := []
+	var opaque := ChunkMesher.build(w.chunks[Vector2i(1, 1)], [PackedByteArray(), PackedByteArray(), PackedByteArray(), PackedByteArray()], Blocks.textures.size(), [], [], [], gl)
+	var in_cell := func(arr: Array) -> int: return Array(arr[Mesh.ARRAY_VERTEX]).filter(func(v): return v.y > 12.5 and v.y < 13.001 and v.z >= 4.0 and v.z <= 5.0 and v.x > 7.001 and v.x < 7.999).size()
+	check(Array(glass).all(func(id): return Blocks.translucent[id] == 1) and not gl.is_empty() and in_cell.call(gl) > 0 and in_cell.call(opaque) == 0, "Glass Wall: o painel sai só na superfície de vidro")
+	check(Crafting.recipes.any(func(c): return c.result == Items.ids.glass_wall and c.count == 4 and c.needs.get(Items.ids.glass) == 1 and c.station == Blocks.ids.workbench), "receita: 1 Glass → 4 Glass Wall na bancada")
+	check(["hive_wall", "cloud_wall", "living_leaf_wall", "sandstone_wall", "snow_wall", "mud_wall", "ebonstone_wall", "crimstone_wall"].all(
+			func(n): return Items.ids.has(n) and Blocks.wall_ids.has(Blocks.ids[n]) and Crafting.recipes.any(func(c): return c.result == Items.ids[n] and c.count == 4)), "as outras paredes: item, 4 painéis e receita de 4")
+	# água passa pelo painel e o leva (vira item); a lava não
+	w.set_block(23, 13, 20, Blocks.ids.water)
+	w.liquid.settle(w)
+	check(w.get_block(23, 12, 20) == 0 and Blocks.liquid[w.get_block(23, 11, 20)] and w.washed.size() == 2 \
+			and w.washed.any(func(e): return e[1] == Items.ids.glass_wall) and w.washed.any(func(e): return e[1] == Items.ids.wood_wall), "a água desce pelos painéis e os leva como item")
+	p.entities._world_tick(0.0)
+	check(w.washed.is_empty() and p.entities.get_children().any(func(n): return n.get("item") == Items.ids.glass_wall), "o painel levado cai no chão como item")
+	w.set_block(32, 11, 20, sides[0])
+	w.set_block(32, 12, 20, Blocks.ids.lava)
+	w.liquid.settle(w)
+	check(w.get_block(32, 11, 20) == sides[0] and w.washed.is_empty(), "a lava não leva o painel (o item queimaria)")
+	w.set_block(23, 11, 20, sides[0], false)
+	for d in p.entities.get_children():
+		d.free()
 	p.slot = 1
 	p.target = {"pos": Vector3i(23, 11, 20), "normal": Vector3i(-1, 0, 0)}
 	p.break_target()

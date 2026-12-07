@@ -28,6 +28,7 @@ static var wall_ids := {}                  # id da parede (facing 0, o que vira 
 static var soft := PackedByteArray()       # id -> 1 se a mira atravessa e colocar bloco substitui (plantas, líquidos)
 static var clear := PackedByteArray()      # id -> 1 se a luz do céu passa (tronco e folhas: a copa só sombreia de leve)
 static var glow := PackedByteArray()       # id -> 1 se brilha sozinho (lava)
+static var translucent := PackedByteArray()  # id -> 1 se a forma vai para a superfície transparente do chunk (Glass Wall: alfa do sprite)
 static var no_item := PackedByteArray()    # id -> 1 se o bloco não vira item colocável (Life Crystal: o que cai é um item consumível à parte)
 static var grassy := PackedByteArray()     # id -> 1 se é grama (a muda só pega em cima dela)
 static var spreads := PackedByteArray()     # id -> 1 se espalha pela terra e grama em volta (grama do mal; world.gd spread)
@@ -72,6 +73,7 @@ static func load_pack(dir := "res://data/base") -> void:
 	wall_ids.clear()
 	soft.clear()
 	glow.clear()
+	translucent.clear()
 	grassy.clear()
 	spreads.clear()
 	item_extra.clear()
@@ -113,6 +115,7 @@ static func load_pack(dir := "res://data/base") -> void:
 			wall_ids[ids[b.get("wall", b.name)]] = by_side
 		soft.append(1 if shape[-1] in ["plant", "liquid"] and not b.get("target", false) else 0)   # "target": planta que a mira pega (orbe de Jungle Spores)
 		glow.append(1 if b.get("glow", false) else 0)
+		translucent.append(1 if b.get("translucent", false) else 0)
 		grassy.append(1 if b.get("grass", false) else 0)
 		spreads.append(1 if b.get("spread", false) else 0)
 		if b.has("rarity") or b.has("lava_safe"):

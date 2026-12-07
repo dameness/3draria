@@ -365,8 +365,8 @@ func _physics_process(delta: float) -> void:
 
 
 # O bloco da mira. Com o cursor inteligente (Ctrl) o jogo sugere o alvo num cone de 12° em volta da mira (dois anéis de 8 raios), como o Smart Cursor
-# do Terraria: picareta/martelo sem alvo na mira pegam o bloco mais perto da linha de visada; o machado prefere a árvore ou o cacto mais perto,
-# mesmo que a mira acerte outra coisa; tocha, glowstick e itens sem ferramenta (espada, mão vazia) sugerem a face onde a luz iria. Bloco na mão: como está.
+# do Terraria: picareta/martelo sem alvo na mira pegam o bloco mais perto da linha de visada; o machado prefere a árvore ou o cacto mais perto
+# e o martelo o painel de parede de fundo, mesmo que a mira acerte outra coisa; tocha, glowstick e itens sem ferramenta (espada, mão vazia) sugerem a face onde a luz iria. Bloco na mão: como está.
 func find_target(from: Vector3, dir: Vector3) -> Dictionary:
 	var hit: Dictionary = world.raycast(from, dir, REACH)
 	if not smart_cursor:
@@ -377,7 +377,11 @@ func find_target(from: Vector3, dir: Vector3) -> Dictionary:
 	if not (tool or light or id == -1 or Items.places[id] == -1):
 		return hit
 	var trees: bool = id != -1 and Items.axe_power[id] > 0 and Items.pick_power[id] == 0
-	if not hit.is_empty() and not (trees and Blocks.axe[world.get_block(hit.pos.x, hit.pos.y, hit.pos.z)] == 0):
+	var walls: bool = id != -1 and Items.hammer_power[id] > 0 and Items.pick_power[id] == 0 and not trees
+	var fits := func(h: Dictionary) -> bool:   # o alvo que a ferramenta prefere (machado: árvore/cacto; martelo: painel de parede)
+		var b: int = world.get_block(h.pos.x, h.pos.y, h.pos.z)
+		return (not trees or Blocks.axe[b] > 0) and (not walls or Blocks.shape[b] == "wall")
+	if not hit.is_empty() and fits.call(hit):
 		return hit
 	var side := dir.cross(Vector3.UP if absf(dir.y) < 0.99 else Vector3.RIGHT).normalized()
 	var up := side.cross(dir).normalized()
@@ -386,7 +390,7 @@ func find_target(from: Vector3, dir: Vector3) -> Dictionary:
 		for k in 8:
 			var a := k * TAU / 8.0
 			var h: Dictionary = world.raycast(from, (dir + (side * cos(a) + up * sin(a)) * tan(ring)).normalized(), REACH)
-			if h.is_empty() or (trees and Blocks.axe[world.get_block(h.pos.x, h.pos.y, h.pos.z)] == 0):
+			if h.is_empty() or not fits.call(h):
 				continue
 			if best.is_empty() or h.t < best.t:
 				best = h
