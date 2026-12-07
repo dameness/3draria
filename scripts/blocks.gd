@@ -3,6 +3,8 @@ class_name Blocks
 
 const FACES := 6  # +X, -X, +Y, -Y, +Z, -Z
 const LIQUID_TOP := 0.88   # altura da superfície de um bloco de líquido cheio (fica um pouco abaixo do topo)
+const WALL_T := 0.1   # espessura do painel de parede (shape "wall")
+const WALL_DIRS: Array[Vector3i] = [Vector3i(1, 0, 0), Vector3i(-1, 0, 0), Vector3i(0, 0, 1), Vector3i(0, 0, -1)]   # facing -> lado da célula onde o painel encosta
 
 static var ids := {}                       # nome -> id
 static var solid := PackedByteArray()      # id -> 1 se sólido
@@ -21,6 +23,8 @@ static var liquid := PackedByteArray()     # id -> 1 se é líquido (água/lava 
 static var liquid_kind := PackedInt32Array()  # id -> id do líquido cheio (water, lava) a que o nível pertence; o próprio id se não é líquido
 static var liquid_level := PackedByteArray()  # id -> nível 1-8 do líquido (8 = bloco cheio), 0 se não é líquido
 static var level_ids := {}                 # id do líquido cheio -> PackedInt32Array de 9 ids (índice = nível; 0 = ar)
+static var facing := PackedByteArray()     # id -> lado do painel de parede (índice em WALL_DIRS); 0 nos outros blocos
+static var wall_ids := {}                  # id da parede (facing 0, o que vira item) -> PackedInt32Array dos 4 ids por facing
 static var soft := PackedByteArray()       # id -> 1 se a mira atravessa e colocar bloco substitui (plantas, líquidos)
 static var clear := PackedByteArray()      # id -> 1 se a luz do céu passa (tronco e folhas: a copa só sombreia de leve)
 static var glow := PackedByteArray()       # id -> 1 se brilha sozinho (lava)
@@ -64,6 +68,8 @@ static func load_pack(dir := "res://data/base") -> void:
 	liquid_kind.clear()
 	liquid_level.clear()
 	level_ids.clear()
+	facing.clear()
+	wall_ids.clear()
 	soft.clear()
 	glow.clear()
 	grassy.clear()
@@ -100,6 +106,11 @@ static func load_pack(dir := "res://data/base") -> void:
 			var by_level: PackedInt32Array = level_ids.get(liquid_kind[-1], PackedInt32Array([0, 0, 0, 0, 0, 0, 0, 0, 0]))
 			by_level[liquid_level[-1]] = ids[b.name]
 			level_ids[liquid_kind[-1]] = by_level
+		facing.append(b.get("facing", 0))
+		if shape[-1] == "wall":   # parede de fundo: um painel por lado; as 4 variantes apontam para a de facing 0 em "wall"
+			var by_side: PackedInt32Array = wall_ids.get(ids[b.get("wall", b.name)], PackedInt32Array([0, 0, 0, 0]))
+			by_side[facing[-1]] = ids[b.name]
+			wall_ids[ids[b.get("wall", b.name)]] = by_side
 		soft.append(1 if shape[-1] in ["plant", "liquid"] and not b.get("target", false) else 0)   # "target": planta que a mira pega (orbe de Jungle Spores)
 		glow.append(1 if b.get("glow", false) else 0)
 		grassy.append(1 if b.get("grass", false) else 0)
@@ -130,6 +141,16 @@ static func load_pack(dir := "res://data/base") -> void:
 static func color_of(id: int) -> Color:
 	var t := tiles[id * FACES + 4]
 	return tile_colors[t] if t < tile_colors.size() else Color(0.6, 0.6, 0.6)
+
+
+# Lado do painel de parede colocado na face `normal` de um bloco (o painel encosta nela) ou, mirando chão/teto, no lado da célula
+# para onde o jogador olha (o "fundo", visto dele). Índice em WALL_DIRS.
+static func wall_side(normal: Vector3i, look: Vector3) -> int:
+	if normal.y == 0 and normal != Vector3i.ZERO:
+		return WALL_DIRS.find(-normal)
+	if absf(look.x) > absf(look.z):
+		return 0 if look.x > 0.0 else 1
+	return 3 if look.z < 0.0 else 2
 
 
 # Altura (em blocos, a partir da base do bloco) da superfície do líquido id, quando não há líquido igual em cima.

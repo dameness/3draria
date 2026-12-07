@@ -350,15 +350,25 @@ func raycast(from: Vector3, dir: Vector3, max_dist: float, liquids := false) -> 
 	var t := 0.0
 	while t <= max_dist:
 		var b := get_block(p.x, p.y, p.z)
-		if b != 0 and (not Blocks.soft[b] or (liquids and Blocks.liquid[b])):  # a mira pega também blocos não sólidos (tochas), mas atravessa plantas e líquidos
-			return {"pos": p, "normal": normal, "t": t}
 		var a := t_max.min_axis_index()
+		if b != 0 and (not Blocks.soft[b] or (liquids and Blocks.liquid[b])) and (Blocks.shape[b] != "wall" or _hits_wall(b, p, from, dir, t, t_max[a])):
+			return {"pos": p, "normal": normal, "t": t}   # a mira pega também blocos não sólidos (tochas), mas atravessa plantas e líquidos; do painel de parede, só a placa
 		t = t_max[a]
 		p[a] += step[a]
 		t_max[a] += t_delta[a]
 		normal = Vector3i.ZERO
 		normal[a] = -step[a]
 	return {}
+
+
+# O raio (de t0 a t1 dentro da célula p) cruza a placa do painel de parede b? A placa ocupa a célula inteira nos outros dois eixos.
+static func _hits_wall(b: int, p: Vector3i, from: Vector3, dir: Vector3, t0: float, t1: float) -> bool:
+	var d: Vector3i = Blocks.WALL_DIRS[Blocks.facing[b]]
+	var a := 0 if d.x != 0 else 2
+	var lo := p[a] + (1.0 - Blocks.WALL_T if d[a] > 0 else 0.0)
+	var c0 := from[a] + dir[a] * t0
+	var c1 := from[a] + dir[a] * t1
+	return maxf(c0, c1) >= lo and minf(c0, c1) <= lo + Blocks.WALL_T
 
 
 func in_world(c: Vector2i) -> bool:

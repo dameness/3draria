@@ -148,5 +148,9 @@
 	{"result": "archery_potion", "needs": {"bottled_water": 1, "daybloom": 1, "lens": 1}, "station": "placed_bottle"},
 	{"result": "night_owl_potion", "needs": {"bottled_water": 1, "daybloom": 1, "blinkroot": 1}, "station": "placed_bottle"},
 	{"result": "spelunker_potion", "needs": {"bottled_water": 1, "blinkroot": 1, "moonglow": 1, "gold_ore": 1}, "station": "placed_bottle"},
-	{"result": "spelunker_potion", "needs": {"bottled_water": 1, "blinkroot": 1, "moonglow": 1, "platinum_ore": 1}, "station": "placed_bottle"}
+	{"result": "spelunker_potion", "needs": {"bottled_water": 1, "blinkroot": 1, "moonglow": 1, "platinum_ore": 1}, "station": "placed_bottle"},
+	{"result": "wood_wall", "count": 4, "needs": {"wood": 1}, "station": "workbench"},
+	{"result": "stone_wall", "count": 4, "needs": {"stone": 1}, "station": "workbench"},
+	{"result": "dirt_wall", "count": 4, "needs": {"dirt": 1}, "station": "workbench"},
+	{"result": "living_wood_wall", "count": 4, "needs": {"wood": 1}, "station": "living_loom"}
 ]

@@ -369,6 +369,14 @@ static func _shape(a: Dictionary, b: int, pos: Vector3, tw: float, light: Color,
 			for f in 6:
 				var sh: float = SHADE[f]
 				_face(a, pos, f, Vector3(0.14, 1.0, 1.0), u0, tw, Color(sh * light.r, sh * light.g, 0.0, light.a))
+		"wall":   # parede de fundo: painel fino encostado num lado da célula (Blocks.facing); a passagem fica livre
+			var u0 := tiles_of(b, 0) * tw
+			var d: Vector3i = Blocks.WALL_DIRS[Blocks.facing[b]]
+			var at := Vector3(1.0 - Blocks.WALL_T if d.x > 0 else 0.0, 0.0, 1.0 - Blocks.WALL_T if d.z > 0 else 0.0)
+			var size := Vector3(Blocks.WALL_T if d.x != 0 else 1.0, 1.0, Blocks.WALL_T if d.z != 0 else 1.0)
+			for f in 6:
+				var sh: float = SHADE[f]
+				_face(a, pos + at, f, size, u0, tw, Color(sh * light.r, sh * light.g, 0.0, light.a))
 		"rope":   # corda: um fio fino no meio do bloco, com a luz do lugar
 			var u0 := tiles_of(b, 0) * tw
 			for f in 6:

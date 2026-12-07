@@ -351,7 +351,7 @@ func _spawn_near(who: Node3D) -> void:
 		for attempt in 12:
 			var p := Vector3i(floori(who.position.x) + rng.randi_range(-14, 14), floori(who.position.y) + rng.randi_range(-2, 4), floori(who.position.z) + rng.randi_range(-14, 14))
 			if world.get_block(p.x, p.y, p.z) == 0 and world.get_block(p.x, p.y + 1, p.z) == 0 and (d.ai == "fly" or Blocks.solid[world.get_block(p.x, p.y - 1, p.z)]) \
-					and Vector3(p).distance_to(who.position) > 6.0:
+					and Vector3(p).distance_to(who.position) > 6.0 and not walled(Vector3i(p)):
 				spawn_at(d, Vector3(p.x + 0.5, p.y, p.z + 0.5))
 				return
 		return
@@ -364,7 +364,17 @@ func _spawn_near(who: Node3D) -> void:
 	var sy: int = world.surface_y(x, z)
 	if d.ai != "fly" and Blocks.liquid[world.get_block(x, sy, z)]:
 		return   # não nasce no fundo do mar (nem de lago)
+	if walled(Vector3i(x, sy, z)):
+		return
 	spawn_at(d, Vector3(x + 0.5, sy + (6 if d.ai == "fly" else -5 if d.has("worm") else 0), z + 0.5))   # verme: debaixo da terra
+
+
+# Inimigo não nasce na célula p (nem na de cima) se ela ou uma vizinha de lado tem painel de parede (wiki Walls: parede posta pelo jogador impede o spawn).
+func walled(p: Vector3i) -> bool:
+	for c in [p, p + Vector3i.UP, p + Vector3i(1, 0, 0), p + Vector3i(-1, 0, 0), p + Vector3i(0, 0, 1), p + Vector3i(0, 0, -1)]:
+		if Blocks.shape[world.get_block(c.x, c.y, c.z)] == "wall":
+			return true
+	return false
 
 
 # O Velho na entrada do dungeon: aparece à noite (até o Skeletron cair) e some ao amanhecer.

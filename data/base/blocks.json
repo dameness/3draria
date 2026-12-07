@@ -91,5 +91,21 @@
 	{"name": "blinkroot_plant", "solid": false, "shape": "plant", "target": true, "mine": 100, "item": false, "drop": "blinkroot", "tiles": {"all": "blinkroot_plant"}},
 	{"name": "moonglow_plant", "solid": false, "shape": "plant", "target": true, "mine": 100, "light": 4, "light_color": "#5a9cff", "item": false, "drop": "moonglow", "tiles": {"all": "moonglow_plant"}},
 	{"name": "glass", "mine": 2, "icon": "glass_item", "tiles": {"all": "glass"}},
-	{"name": "placed_bottle", "solid": false, "shape": "bottle", "mine": 100, "item": false, "drop": "bottle", "tiles": {"all": "placed_bottle"}}
+	{"name": "placed_bottle", "solid": false, "shape": "bottle", "mine": 100, "item": false, "drop": "bottle", "tiles": {"all": "placed_bottle"}},
+	{"name": "wood_wall", "solid": false, "shape": "wall", "hammer": true, "mine": 1.5, "icon": "wood_wall_item", "tiles": {"all": "wood_wall"}},
+	{"name": "wood_wall_1", "solid": false, "shape": "wall", "wall": "wood_wall", "facing": 1, "hammer": true, "mine": 1.5, "item": false, "drop": "wood_wall", "tiles": {"all": "wood_wall"}},
+	{"name": "wood_wall_2", "solid": false, "shape": "wall", "wall": "wood_wall", "facing": 2, "hammer": true, "mine": 1.5, "item": false, "drop": "wood_wall", "tiles": {"all": "wood_wall"}},
+	{"name": "wood_wall_3", "solid": false, "shape": "wall", "wall": "wood_wall", "facing": 3, "hammer": true, "mine": 1.5, "item": false, "drop": "wood_wall", "tiles": {"all": "wood_wall"}},
+	{"name": "stone_wall", "solid": false, "shape": "wall", "hammer": true, "mine": 1.5, "icon": "stone_wall_item", "tiles": {"all": "stone_wall"}},
+	{"name": "stone_wall_1", "solid": false, "shape": "wall", "wall": "stone_wall", "facing": 1, "hammer": true, "mine": 1.5, "item": false, "drop": "stone_wall", "tiles": {"all": "stone_wall"}},
+	{"name": "stone_wall_2", "solid": false, "shape": "wall", "wall": "stone_wall", "facing": 2, "hammer": true, "mine": 1.5, "item": false, "drop": "stone_wall", "tiles": {"all": "stone_wall"}},
+	{"name": "stone_wall_3", "solid": false, "shape": "wall", "wall": "stone_wall", "facing": 3, "hammer": true, "mine": 1.5, "item": false, "drop": "stone_wall", "tiles": {"all": "stone_wall"}},
+	{"name": "dirt_wall", "solid": false, "shape": "wall", "hammer": true, "mine": 1.5, "icon": "dirt_wall_item", "tiles": {"all": "dirt_wall"}},
+	{"name": "dirt_wall_1", "solid": false, "shape": "wall", "wall": "dirt_wall", "facing": 1, "hammer": true, "mine": 1.5, "item": false, "drop": "dirt_wall", "tiles": {"all": "dirt_wall"}},
+	{"name": "dirt_wall_2", "solid": false, "shape": "wall", "wall": "dirt_wall", "facing": 2, "hammer": true, "mine": 1.5, "item": false, "drop": "dirt_wall", "tiles": {"all": "dirt_wall"}},
+	{"name": "dirt_wall_3", "solid": false, "shape": "wall", "wall": "dirt_wall", "facing": 3, "hammer": true, "mine": 1.5, "item": false, "drop": "dirt_wall", "tiles": {"all": "dirt_wall"}},
+	{"name": "living_wood_wall", "solid": false, "shape": "wall", "hammer": true, "mine": 1.5, "icon": "living_wood_wall_item", "tiles": {"all": "living_wood_wall"}},
+	{"name": "living_wood_wall_1", "solid": false, "shape": "wall", "wall": "living_wood_wall", "facing": 1, "hammer": true, "mine": 1.5, "item": false, "drop": "living_wood_wall", "tiles": {"all": "living_wood_wall"}},
+	{"name": "living_wood_wall_2", "solid": false, "shape": "wall", "wall": "living_wood_wall", "facing": 2, "hammer": true, "mine": 1.5, "item": false, "drop": "living_wood_wall", "tiles": {"all": "living_wood_wall"}},
+	{"name": "living_wood_wall_3", "solid": false, "shape": "wall", "wall": "living_wood_wall", "facing": 3, "hammer": true, "mine": 1.5, "item": false, "drop": "living_wood_wall", "tiles": {"all": "living_wood_wall"}}
 ]

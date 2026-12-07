@@ -1728,9 +1728,13 @@ func place_block() -> void:
 	var hi := Vector3i((position + HI - Vector3.ONE * EPS).floor())
 	var inside := p.x >= lo.x and p.x <= hi.x and p.y >= lo.y and p.y <= hi.y and p.z >= lo.z and p.z <= hi.z
 	var there: int = world.get_block(p.x, p.y, p.z)
+	var id: int = Items.places[held()]
+	if Blocks.wall_ids.has(id):   # parede de fundo: o painel encosta na face mirada (wiki Walls; em 3D, ver Blocks.wall_side)
+		id = Blocks.wall_ids[id][Blocks.wall_side(target.normal, aim_dir())]
+		inside = false   # o painel não tem colisão: pode ficar na célula do jogador
 	if not inside and (there == 0 or Blocks.soft[there]):  # ar, planta ou líquido: o bloco novo substitui
 		Sfx.play(entities, "place", Vector3(p) + Vector3.ONE * 0.5)
-		world.set_block(p.x, p.y, p.z, Items.places[held()])
+		world.set_block(p.x, p.y, p.z, id)
 		if wand != "":
 			inv.remove(Items.ids[wand], 1)
 		else:

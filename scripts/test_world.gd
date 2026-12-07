@@ -84,7 +84,7 @@ static func build() -> void:
 	var taken := chest_at_pos.duplicate()
 	var n := 0
 	for id in range(1, Blocks.ids.size()):
-		if Blocks.liquid_level[id] in [1, 2, 3, 4, 5, 6, 7]:   # níveis parciais são só estados do fluxo: os cheios já estão
+		if Blocks.liquid_level[id] in [1, 2, 3, 4, 5, 6, 7] or Blocks.facing[id] > 0:   # níveis parciais são só estados do fluxo e os painéis virados repetem o de facing 0
 			continue
 		var pos := Vector3i(CX - BLOCK_STEP * BLOCK_ROW / 2 + BLOCK_STEP * (n % BLOCK_ROW), FLAT + (0 if Blocks.liquid[id] else 1), BLOCK_Z - 3 * (n / BLOCK_ROW))   # líquido afundado no gramado: não escorre
 		blocks.append({"pos": pos, "id": id})

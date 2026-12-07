@@ -416,5 +416,13 @@
 	"mushroom_item": {"wiki": "Mushroom"},
 	"bottle": {"wiki": "Bottle"},
 	"bottled_water": {"wiki": "Bottled_Water"},
-	"antlion_mandible": {"wiki": "Antlion_Mandible"}
+	"antlion_mandible": {"wiki": "Antlion_Mandible"},
+	"wood_wall": {"wiki": "Wood_Wall_(placed)", "crop": [16, 16], "pattern": "planks", "colors": ["#5e4a36", "#4f3d2b", "#6b5540"]},
+	"wood_wall_item": {"wiki": "Wood_Wall"},
+	"stone_wall": {"wiki": "Stone_Wall_(placed)", "crop": [16, 16], "pattern": "noise", "colors": ["#3c3c48", "#33333d", "#484853", "#2b2b33"]},
+	"stone_wall_item": {"wiki": "Stone_Wall"},
+	"dirt_wall": {"wiki": "Dirt_Wall_(placed)", "crop": [16, 16], "pattern": "noise", "colors": ["#4a3424", "#3f2c1e", "#563d2a", "#35251a"]},
+	"dirt_wall_item": {"wiki": "Dirt_Wall"},
+	"living_wood_wall": {"wiki": "Living_Wood_Wall_(placed)", "crop": [16, 16], "pattern": "stripes", "colors": ["#5a4426", "#4a381f", "#6a5030"]},
+	"living_wood_wall_item": {"wiki": "Living_Wood_Wall"}
 }

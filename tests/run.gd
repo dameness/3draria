@@ -25,7 +25,7 @@ func _init() -> void:
 	Difficulty.load_pack()
 	Loot.load_pack()
 	# Erro de script aborta a função, que então retorna null em vez de true.
-	for t in ["test_blocks", "test_atlas", "test_mesher", "test_gen", "test_raycast", "test_player", "test_items", "test_crafting", "test_mining", "test_day_night", "test_combat", "test_drops", "test_save", "test_packed", "test_bake", "test_wiki_sprites", "test_item_model", "test_voxel", "test_projectiles", "test_progression", "test_boss", "test_armor", "test_enemy_models", "test_bb_models", "test_lighting", "test_visuals", "test_liquids", "test_flow", "test_swim_out", "test_ui", "test_cursor", "test_gui_extras", "test_evil", "test_minimap", "test_tree", "test_binds", "test_attack", "test_damage", "test_wings", "test_consumables", "test_life_crystal", "test_loot", "test_mana", "test_npc", "test_npc_walk", "test_npc_life", "test_npc_defend", "test_worm", "test_brain", "test_forge", "test_king_meteor", "test_dungeon", "test_skeletron", "test_hardmode", "test_tools", "test_testworld", "test_coins_ammo", "test_fall_drown", "test_light_potions", "test_orb_items", "test_sky", "test_housing", "test_sounds", "test_smart_cursor", "test_hook", "test_island", "test_sync_gen", "test_armor_looks", "test_wiki_review", "test_missing_items", "test_seeds", "test_throw", "test_minecart", "test_living_tree", "test_rings", "test_debuffs", "test_misc_slots", "test_death", "test_sleep", "test_nights_edge", "test_alchemy", "test_platform", "test_wiki_audit", "test_players", "test_client_world"]:
+	for t in ["test_blocks", "test_atlas", "test_mesher", "test_gen", "test_raycast", "test_player", "test_items", "test_crafting", "test_mining", "test_day_night", "test_combat", "test_drops", "test_save", "test_packed", "test_bake", "test_wiki_sprites", "test_item_model", "test_voxel", "test_projectiles", "test_progression", "test_boss", "test_armor", "test_enemy_models", "test_bb_models", "test_lighting", "test_visuals", "test_liquids", "test_flow", "test_swim_out", "test_ui", "test_cursor", "test_gui_extras", "test_evil", "test_minimap", "test_tree", "test_binds", "test_attack", "test_damage", "test_wings", "test_consumables", "test_life_crystal", "test_loot", "test_mana", "test_npc", "test_npc_walk", "test_npc_life", "test_npc_defend", "test_worm", "test_brain", "test_forge", "test_king_meteor", "test_dungeon", "test_skeletron", "test_hardmode", "test_tools", "test_testworld", "test_coins_ammo", "test_fall_drown", "test_light_potions", "test_orb_items", "test_sky", "test_housing", "test_sounds", "test_smart_cursor", "test_hook", "test_island", "test_sync_gen", "test_armor_looks", "test_wiki_review", "test_missing_items", "test_seeds", "test_throw", "test_minecart", "test_living_tree", "test_rings", "test_debuffs", "test_misc_slots", "test_death", "test_sleep", "test_nights_edge", "test_alchemy", "test_platform", "test_walls", "test_wiki_audit", "test_players", "test_client_world"]:
 		check(call(t) == true, t + " terminou sem erro de script")
 	# Integração: a cena principal monta todos os chunks no alcance usando as threads.
 	main = load("res://game.tscn").instantiate()
@@ -92,6 +92,47 @@ func test_platform():
 			for y in range(11, 14):
 				w.set_block(x, y, z, Blocks.ids.stone if x == 20 or x == 25 or z == 20 or z == 24 else (plat if y == 13 else 0))
 	check(not Housing.room(w, Vector3i(22, 11, 22)).open, "plataforma vale como teto do cômodo")
+	w.free()
+	return true
+
+
+# Parede de fundo (wiki Walls, em 3D): painel fino encostado na face mirada, sem colisão; a mira pega só a placa; só o martelo tira;
+# fecha o cômodo e impede o spawn encostado nele.
+func test_walls():
+	var w := floor_world()
+	var p := make_player(w)
+	var sides: PackedInt32Array = Blocks.wall_ids[Blocks.ids.wood_wall]
+	check(Array(sides).all(func(id): return Blocks.shape[id] == "wall" and Blocks.solid[id] == 0) and sides[0] == Blocks.ids.wood_wall and Blocks.facing[sides[3]] == 3 \
+			and not Items.ids.has("wood_wall_1"), "4 painéis por parede, sem colisão; só o de facing 0 vira item")
+	check(Blocks.wall_side(Vector3i(-1, 0, 0), Vector3.FORWARD) == 0 and Blocks.wall_side(Vector3i.UP, Vector3(0.2, -0.9, -0.5)) == 3, "encosta na face mirada; mirando o chão, no lado para onde se olha")
+	check(Crafting.recipes.any(func(c): return c.result == Items.ids.wood_wall and c.count == 4 and c.needs.get(Items.ids.wood) == 1 and c.station == Blocks.ids.workbench), "receita: 1 Wood → 4 Wood Wall na bancada")
+	w.set_block(24, 11, 20, Blocks.ids.stone)
+	p.inv = Inventory.new()
+	p.inv.add(Items.ids.wood_wall, 2)
+	p.inv.add(Items.ids.copper_pickaxe, 1)
+	p.inv.add(Items.ids.wooden_hammer, 1)
+	p.slot = 0
+	p.position = Vector3(23.5, 11, 20.5)   # o jogador dentro da célula do painel: ele não tem colisão
+	p.target = {"pos": Vector3i(24, 11, 20), "normal": Vector3i(-1, 0, 0)}
+	p.place_block()
+	check(w.get_block(23, 11, 20) == sides[0] and p.inv.total(Items.ids.wood_wall) == 1, "o painel fica na célula em frente à face, encostado na pedra")
+	check(w.raycast(Vector3(20.5, 11.5, 20.5), Vector3(1, 0, 0), 10).get("pos") == Vector3i(23, 11, 20), "a mira pega a placa")
+	check(w.raycast(Vector3(23.2, 13.5, 20.5), Vector3.DOWN, 10).get("pos") == Vector3i(23, 10, 20), "longe da placa, a mira atravessa a célula até o chão")
+	var a := ChunkMesher.build(w.chunks[Vector2i(1, 1)], [PackedByteArray(), PackedByteArray(), PackedByteArray(), PackedByteArray()], Blocks.textures.size())
+	var inner := Array(a[Mesh.ARRAY_VERTEX]).filter(func(v): return v.y >= 11.0 and v.y <= 12.0 and v.z >= 4.0 and v.z <= 5.0 and v.x > 7.001 and v.x < 7.999)
+	check(not inner.is_empty() and inner.all(func(v): return is_equal_approx(v.x, 8.0 - Blocks.WALL_T)), "a malha é uma placa fina no lado +X da célula (%d vértices)" % inner.size())
+	check(p.entities.walled(Vector3i(22, 11, 20)) and not p.entities.walled(Vector3i(18, 11, 20)), "inimigo não nasce encostado no painel")
+	check(Housing.is_wall(sides[2]), "o painel fecha o cômodo, como a porta aberta")
+	p.slot = 1
+	p.target = {"pos": Vector3i(23, 11, 20), "normal": Vector3i(-1, 0, 0)}
+	p.break_target()
+	check(w.get_block(23, 11, 20) == sides[0], "a picareta não tira a parede")
+	p.slot = 2
+	for i in 3:
+		p.break_target()
+	var drops: Array = p.entities.get_children().filter(func(n): return n.get("item") == Items.ids.wood_wall)
+	check(w.get_block(23, 11, 20) == 0 and drops.size() == 1, "o martelo de madeira (25 × 1,5) tira em 3 golpes e o item cai")
+	free_player(p)
 	w.free()
 	return true
 
@@ -4469,7 +4510,7 @@ func integration():
 			hud.guide_slot.gui_input.emit(put)
 			var uses := Crafting.uses_of(Items.ids.iron_bar)
 			check(hud.guide_id == Items.ids.iron_bar and hud.guide_count == 3 and player.inv.cursor_id == -1 and hud.guide_list.get_child_count() == uses.size() and uses.size() >= 8, "Guia: com barra de ferro no espaço, lista as %d receitas que a usam" % uses.size())
-			check(uses.all(func(r): return r.needs.has(Items.ids.iron_bar)) and Crafting.uses_of(Items.ids.dirt).is_empty(), "…só as que têm o item como ingrediente")
+			check(uses.all(func(r): return r.needs.has(Items.ids.iron_bar)) and Crafting.uses_of(Items.ids.ash).is_empty(), "…só as que têm o item como ingrediente")
 			hud.guide_slot.gui_input.emit(put)   # clicar de novo devolve o item à mão
 			check(hud.guide_id == -1 and player.inv.cursor_id == Items.ids.iron_bar and player.inv.cursor_count == 3 and hud.guide_list.get_child_count() == 0, "Guia: clicar no espaço devolve o item à mão")
 			player.inv.cursor_id = Items.ids.dirt
@@ -4780,7 +4821,7 @@ func test_testworld():
 		placed[b.id] = true
 	var absent := []
 	for id in range(1, Blocks.ids.size()):
-		if not placed.has(id) and not (Blocks.liquid_level[id] in [1, 2, 3, 4, 5, 6, 7]):
+		if not placed.has(id) and not (Blocks.liquid_level[id] in [1, 2, 3, 4, 5, 6, 7]) and Blocks.facing[id] == 0:
 			absent.append(Blocks.ids.keys()[id])
 	check(absent.is_empty(), "todo bloco está na fileira (faltam: %s)" % str(absent))
 	check(placed.has(Blocks.ids.life_crystal) and placed.has(Blocks.ids.shadow_orb) and placed.has(Blocks.ids.crimson_heart) and placed.has(Blocks.ids.demon_altar) and placed.has(Blocks.ids.hellforge) \

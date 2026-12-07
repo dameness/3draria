@@ -111,6 +111,7 @@ const SHOTS := [
 	{"name": "voxel_lado", "third": true, "turn": PI / 2, "look": Vector2(0.4, -0.25), "item": "iron_broadsword"},
 	{"name": "voxel_lado_pa", "third": true, "turn": PI / 2, "look": Vector2(0.4, -0.25), "item": "copper_pickaxe"},
 	{"name": "voxel_costas", "third": true, "look": Vector2(0.4, -0.25), "item": "iron_broadsword"},
+	{"name": "paredes", "look": Vector2(0.3, -0.2), "walls": true, "item": "wooden_hammer", "third": true},
 	{"name": "voxel_loom", "look": Vector2(0, -0.3), "row": ["living_loom"], "late": 70, "item": "copper_pickaxe"},
 	{"name": "voxel_loom_noite", "look": Vector2(0, -0.3), "row": ["living_loom"], "late": 70, "time": 1100.0, "item": "torch"},
 	{"name": "arma_terra_costas", "third": true, "look": Vector2(0.4, -0.25), "item": "terra_blade"},
@@ -489,6 +490,17 @@ func _setup(s: Dictionary) -> void:
 			var q: Vector3 = player.position + f * 4.0 + r * (k - s.row.size() / 2.0) * 1.15
 			var y: int = world.surface_y(int(q.x), int(q.z))
 			world.set_block(int(q.x), y, int(q.z), Blocks.ids[s.row[k]])
+	if s.get("walls", false):   # parede de pedra à frente (-z) e, na frente dela, os painéis de parede de fundo (2 colunas por tipo); as pontas ficam sem painel
+		var px := int(player.position.x)
+		var py := int(player.position.y)
+		var bz := int(player.position.z) - 8
+		var kinds := ["wood_wall", "stone_wall", "dirt_wall", "living_wood_wall"]
+		for dx in range(-7, 5):
+			for dy in range(-1, 5):
+				for z in range(bz, bz + 8):
+					world.set_block(px + dx, py + dy, z, Blocks.ids.stone if dy == -1 or z == bz else 0)
+				if dx >= -5 and dx <= 2 and dy in [0, 1, 2, 3]:
+					world.set_block(px + dx, py + dy, bz + 1, Blocks.wall_ids[Blocks.ids[kinds[(dx + 5) / 2]]][Blocks.wall_side(Vector3i(0, 0, 1), Vector3.FORWARD)])
 	if s.get("hook", false):   # o gancho preso numa pedra à frente (uma parede a 7 blocos, acima da cabeça)
 		var f := Vector3(-sin(s.look.x), 0, -cos(s.look.x))
 		var wall: Vector3 = player.position + f * 7.0
