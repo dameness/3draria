@@ -334,7 +334,9 @@ func try_spawn() -> void:
 
 func _spawn_near(who: Node3D) -> void:
 	var night: bool = clock.is_night()
-	if enemies.filter(func(e): return not e.display and e.follow == null and nearest_player(e.position) == who).size() >= (MAX_NIGHT if night else MAX_DAY) or rng.randf() > 0.5:
+	# teto: os inimigos em volta dele (até onde não somem), como no Terraria; jogadores juntos dividem o mesmo teto (contar só "de quem ele é o mais
+	# perto" deixava o total crescer sem fim: quem persegue um abre vaga no teto do outro; teste de carga, M6)
+	if enemies.filter(func(e): return not e.display and e.follow == null and e.position.distance_to(who.position) < DESPAWN).size() >= (MAX_NIGHT if night else MAX_DAY) or rng.randf() > 0.5:
 		return
 	var when := "night" if night else "day"
 	var biome := biome_at(who.position)

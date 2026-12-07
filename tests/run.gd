@@ -6337,6 +6337,17 @@ func test_players():
 	var near_p: int = gent.enemies.filter(func(e): return gent.nearest_player(e.position) == gp).size()
 	var near_r: int = gent.enemies.filter(func(e): return gent.nearest_player(e.position) == gr).size()
 	check(near_p > 0 and near_r > 0 and gent.enemies.filter(func(e): return e.follow == null).size() > gent.MAX_NIGHT, "nascem inimigos em volta dos dois, além do teto de um (%d + %d)" % [near_p, near_r])
+	# juntos (teste de carga, M6): os dois contam os mesmos inimigos; quem foi atrás de um não abre vaga no teto do outro (antes o total crescia sem fim)
+	for e in gent.enemies.duplicate():
+		gent.remove_enemy(e)
+	gr.position = gp.position + Vector3(3, 0, 0)
+	for round in 6:
+		for i in 60:
+			gent.try_spawn()
+		for e in gent.enemies:
+			e.position = gp.position + Vector3(0.5, 0, 0)   # todos perseguem gp
+	var together: int = gent.enemies.filter(func(e): return e.follow == null).size()
+	check(together <= gent.MAX_NIGHT, "dois jogadores juntos dividem o teto (%d inimigos, teto %d)" % [together, gent.MAX_NIGHT])
 	free_player(gp)
 	gr.free()
 	gw.free()
