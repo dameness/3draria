@@ -8,7 +8,7 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 OUT="$ROOT/assets/wiki"
 mkdir -p "$OUT"
-python3 - "$ROOT" "$OUT" <<'PY'
+"$(command -v python3 || command -v python)" - "$ROOT" "$OUT" <<'PY'
 import glob, json, os, sys, time, urllib.error, urllib.parse, urllib.request
 
 root, out = sys.argv[1:3]

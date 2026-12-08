@@ -56,6 +56,7 @@ Godot 4.7.2-stable (fixado em scripts/setup-godot.sh), GDScript, renderer Compat
 ```sh
 scripts/setup-godot.sh                        # baixa o Godot em .tools/godot (idempotente; roda sozinho no SessionStart remoto)
 scripts/update.sh                             # após cada git pull: Godot + sprites + cache de classes (depois: .tools/godot)
+# Windows: os mesmos comandos no Git Bash (git-scm.com; Python opcional, só para os sprites); setup-godot.sh baixa o Godot win64 e .tools/godot chama o .exe
 scripts/fetch-sprites.sh                      # baixa os sprites da wiki em assets/wiki/ (idempotente, respeita o 429; opcional)
 scripts/wiki.py items|recipes|npcs "Nome" ...  # números oficiais da wiki, lidos do snapshot data/ref/ (sem rede; commitado)
 scripts/wiki.py dump                          # refaz o snapshot (Items/Recipes/NPCs inteiros, ~3 MB; rode de vez em quando)

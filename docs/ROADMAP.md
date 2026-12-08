@@ -27,7 +27,7 @@ Pronto quando: testes carregam items/recipes/ores de `data/base/`, validam refer
 - Biomas do Terraria (corrupção/carmesim, selva, neve, deserto, oceano, cogumelo, masmorra) com blocos, inimigos e drops próprios.
 
 ## Planos futuros (pedidos do dono; ordem a definir)
-- Seed escolhida na criação do mundo; build/compatibilidade com Windows. (Multijogador: virou a fase M, abaixo.)
+- Seed escolhida na criação do mundo; Windows: roda pelo Git Bash com os mesmos scripts (dez/2026; falta o .exe exportado). (Multijogador: virou a fase M, abaixo.)
 - Mundo maior e mais profundo (ALTURA/SIZE_CHUNKS; conferir memória e tempo de geração).
 - Asas, ganchos, acessórios (slots na GUI) e reforja.
 - NPCs de vila (casas, lojas, diálogos) e todos os biomas do Terraria (selva, neve, deserto, oceano, cogumelo...).
